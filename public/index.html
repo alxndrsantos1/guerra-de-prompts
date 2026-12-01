@@ -1,0 +1,920 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Guerra de Prompts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* Layout: arena de duas equipes — placar lateral (A esquerda, B direita), missão no centro, terminal embaixo. Visual único escuro, de propósito. */
+:root {
+  --bg: #0c1120;
+  --panel: #141b2d;
+  --panel-2: #1b2440;
+  --line: #2a3554;
+  --fg: #e8edf7;
+  --muted: #8d99b8;
+  --a: #ffa22e;
+  --a-soft: rgba(255,162,46,.14);
+  --b: #33c6f2;
+  --b-soft: rgba(51,198,242,.14);
+  --ok: #45dd8e;
+  --err: #ff5f6f;
+  --display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+  background-image: radial-gradient(circle at 0% 0%, var(--a-soft), transparent 40%), radial-gradient(circle at 100% 0%, var(--b-soft), transparent 40%);
+  background-attachment: fixed;
+}
+.wrap { max-width: 1280px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; letter-spacing: .01em; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button {
+  cursor: pointer; border: 1px solid var(--line); background: var(--panel-2);
+  padding: 10px 16px; border-radius: 8px; font-weight: 600;
+}
+button:hover { border-color: var(--muted); }
+button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
+button.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.label { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); }
+.tab { font-variant-numeric: tabular-nums; }
+
+/* topo */
+.top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.brand h1 { font-size: clamp(26px, 4vw, 40px); }
+.brand h1 .x { color: var(--a); }
+.brand h1 .y { color: var(--b); }
+.top .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.conn { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.conn.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.conn.off { color: var(--err); border-color: color-mix(in srgb, var(--err) 40%, transparent); }
+
+/* home */
+.hero { display: grid; gap: 10px; max-width: 760px; }
+.hero p { margin: 0; color: var(--muted); font-size: 18px; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.role {
+  display: grid; gap: 8px; text-align: left; padding: 20px; border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--line); color: var(--fg); text-decoration: none;
+}
+.role:hover { border-color: var(--muted); }
+.role h3 { font-size: 22px; }
+.role p { margin: 0; color: var(--muted); font-size: 14px; }
+.role.ta { border-top: 4px solid var(--a); }
+.role.tb { border-top: 4px solid var(--b); }
+.howto { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 10px; }
+.howto ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+
+/* arena */
+.arena { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+@media (max-width: 900px) { .arena { grid-template-columns: 1fr 1fr; } .arena .stage { grid-column: 1 / -1; order: -1; } }
+.team {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+  display: grid; gap: 12px; align-content: start; position: relative; overflow: hidden;
+}
+.team.A { border-top: 5px solid var(--a); }
+.team.B { border-top: 5px solid var(--b); }
+.team .tname { font-family: var(--display); font-size: clamp(18px, 2.2vw, 26px); font-weight: 700; overflow-wrap: anywhere; }
+.team.A .tname { color: var(--a); }
+.team.B .tname { color: var(--b); }
+.team .score { font-family: var(--display); font-size: clamp(56px, 8vw, 104px); line-height: .9; font-weight: 700; font-variant-numeric: tabular-nums; }
+.team .lead { position: absolute; top: 12px; right: 12px; font-size: 11px; letter-spacing: .14em; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: var(--fg); color: var(--bg); }
+.bar { height: 10px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0%; transition: width .15s linear; }
+.team.A .bar > i { background: var(--a); }
+.team.B .bar > i { background: var(--b); }
+.chip { justify-self: start; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--panel-2); color: var(--muted); }
+.chip.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.chip.live { color: var(--fg); }
+.stations { font-size: 13px; color: var(--muted); }
+
+.stage {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: clamp(18px, 3vw, 30px);
+  display: grid; gap: 16px; align-content: start; min-height: 320px;
+}
+.stage .meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+.cat { font-family: var(--display); font-weight: 700; font-size: 14px; text-transform: uppercase; letter-spacing: .14em; padding: 5px 12px; border-radius: 6px; background: var(--fg); color: var(--bg); }
+.mission { font-family: var(--display); font-size: clamp(22px, 3.2vw, 38px); line-height: 1.15; font-weight: 600; text-wrap: balance; }
+.cmd {
+  font-family: var(--mono); font-size: clamp(20px, 3vw, 34px); font-weight: 600; padding: 16px 20px; border-radius: 10px;
+  background: #070a14; border: 1px solid var(--line); overflow-wrap: anywhere; white-space: pre-wrap; min-height: 1.6em;
+}
+.cmd::before { content: "$ "; color: var(--muted); }
+.cmd .ok { color: var(--ok); }
+.cmd .err { color: var(--bg); background: var(--err); border-radius: 2px; }
+.cmd .rest { color: var(--fg); opacity: .55; }
+.cmd.hidden-cmd { color: var(--muted); letter-spacing: .3em; }
+.timer { height: 8px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
+.timer > i { display: block; height: 100%; background: var(--fg); width: 100%; }
+.timer.low > i { background: var(--err); }
+.big-count { font-family: var(--display); font-size: clamp(80px, 14vw, 180px); font-weight: 700; text-align: center; line-height: 1; }
+.notice { font-size: 15px; color: var(--muted); }
+.status-line { font-family: var(--display); font-size: 20px; font-weight: 600; }
+
+.reveal { display: grid; gap: 12px; }
+.reveal .rows { display: grid; gap: 8px; }
+.reveal .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 8px; background: var(--panel-2); font-weight: 600; flex-wrap: wrap; }
+.reveal .row.A { border-left: 4px solid var(--a); }
+.reveal .row.B { border-left: 4px solid var(--b); }
+.tip { border: 1px dashed var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 4px; }
+.tip p { margin: 0; font-size: 17px; }
+
+/* terminal de digitação */
+.term { display: grid; gap: 8px; }
+.term input {
+  width: 100%; font-family: var(--mono); font-size: clamp(20px, 3vw, 30px); padding: 16px 18px; border-radius: 10px;
+  background: #070a14; border: 2px solid var(--line); caret-color: var(--fg);
+}
+.term input.bad { border-color: var(--err); animation: shake .25s; }
+.term input.good { border-color: var(--ok); }
+.term.A input:focus { border-color: var(--a); outline: none; }
+.term.B input:focus { border-color: var(--b); outline: none; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* lobby */
+.lobby { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 900px) { .lobby { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.field { display: grid; gap: 4px; }
+.field input[type=text], .field input[type=number] { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); width: 100%; }
+.check { display: flex; gap: 10px; align-items: center; }
+.check input { width: 18px; height: 18px; accent-color: var(--b); }
+textarea { width: 100%; min-height: 240px; font-family: var(--mono); font-size: 13px; padding: 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); resize: vertical; }
+.station-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.station-list li { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--panel-2); font-size: 14px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.dot.A { background: var(--a); } .dot.B { background: var(--b); } .dot.P { background: var(--fg); }
+
+/* fim */
+.final { display: grid; gap: 18px; text-align: center; justify-items: center; }
+.final .champ { font-family: var(--display); font-size: clamp(36px, 7vw, 80px); font-weight: 700; line-height: 1; }
+.table-wrap { overflow-x: auto; width: 100%; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+td.cmdcell { font-family: var(--mono); white-space: normal; min-width: 200px; }
+
+/* tela de equipe */
+.team-screen { display: grid; gap: 16px; }
+.team-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px 20px; border-radius: 14px; }
+.team-head.A { background: var(--a); color: #1a1002; }
+.team-head.B { background: var(--b); color: #021821; }
+.team-head h2 { font-size: clamp(26px, 4vw, 44px); }
+.mini-score { display: flex; gap: 18px; font-family: var(--display); font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) { .bar > i, .term input.bad { transition: none; animation: none; } }
+</style>
+
+<div class="wrap">
+  <!-- INÍCIO -->
+  <section id="v-home" hidden>
+    <div class="wrap">
+      <div class="hero">
+        <span class="label">Culminância · Segurança da informação</span>
+        <h1 style="font-size:clamp(38px,7vw,76px);line-height:1"><span style="color:var(--a)">Guerra</span> de <span style="color:var(--b)">Prompts</span></h1>
+        <p>Duas equipes, uma missão por rodada. Quem digitar o comando certo primeiro leva 10 pontos; a outra equipe ainda ganha 5 se acertar dentro do tempo.</p>
+      </div>
+      <div class="roles">
+        <a class="role" href="#painel"><span class="label">Projetor</span><h3>Painel central</h3><p>Configura a partida, mostra as missões e o placar ao vivo das duas equipes.</p></a>
+        <a class="role ta" href="#equipe-a"><span class="label">Computador da equipe</span><h3 style="color:var(--a)">Equipe A</h3><p>Tela de digitação da Equipe A. Abra num computador separado.</p></a>
+        <a class="role tb" href="#equipe-b"><span class="label">Computador da equipe</span><h3 style="color:var(--b)">Equipe B</h3><p>Tela de digitação da Equipe B. Abra num computador separado.</p></a>
+        <a class="role" href="#local"><span class="label">Sem rede</span><h3>Modo 1 computador</h3><p>As equipes se revezam no mesmo teclado; vence quem fizer o menor tempo em cada missão.</p></a>
+      </div>
+      <div class="howto">
+        <h3>Como montar a guerra com 3 computadores</h3>
+        <ol>
+          <li>Abra este mesmo endereço nos três computadores (projetor e um para cada equipe).</li>
+          <li>No projetor, escolha <b>Painel central</b>. Em cada computador das equipes, escolha <b>Equipe A</b> ou <b>Equipe B</b>.</li>
+          <li>No painel, confira se as duas equipes aparecem como conectadas, ajuste nomes, rodadas e tempo, e clique em <b>Iniciar guerra</b>.</li>
+          <li>O comando aparece nas telas. Digitar o comando exato já marca o ponto. Colar texto é bloqueado.</li>
+        </ol>
+        <p class="muted" style="margin:0">Sem internet ou sem login nos computadores das equipes? Use o <b>Modo 1 computador</b>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAINEL / LOCAL -->
+  <section id="v-panel" hidden>
+    <div class="wrap">
+      <div class="top">
+        <div class="brand"><h1><span class="x">Guerra</span> de <span class="y">Prompts</span></h1><span class="label" id="p-mode">Painel central</span></div>
+        <div class="actions">
+          <span class="conn" id="p-conn" hidden></span>
+          <span class="label tab" id="p-round"></span>
+          <button id="p-next" hidden>Próxima rodada</button>
+          <button id="p-skip" hidden>Pular missão</button>
+          <button id="p-stop" hidden>Encerrar</button>
+          <a class="role" href="#" style="padding:8px 14px;display:inline-block" id="p-home">Início</a>
+        </div>
+      </div>
+
+      <!-- lobby -->
+      <div class="lobby" id="p-lobby">
+        <div class="card">
+          <h2>Configurar a partida</h2>
+          <div class="fields">
+            <label class="field"><span class="label" style="color:var(--a)">Nome da Equipe A</span><input type="text" id="c-na" maxlength="24"></label>
+            <label class="field"><span class="label" style="color:var(--b)">Nome da Equipe B</span><input type="text" id="c-nb" maxlength="24"></label>
+            <label class="field"><span class="label">Rodadas</span><input type="number" id="c-rounds" min="1" max="60"></label>
+            <label class="field"><span class="label">Tempo por missão (s)</span><input type="number" id="c-time" min="5" max="180"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="c-show"> <span>Mostrar o comando na tela (desligado = modo desafio: só a missão aparece)</span></label>
+          <label class="check"><input type="checkbox" id="c-auto"> <span>Avançar sozinho para a próxima rodada depois de 8 s</span></label>
+          <div class="field">
+            <span class="label">Banco de missões · uma por linha: categoria | missão | comando | dica de segurança</span>
+            <textarea id="c-bank" spellcheck="false"></textarea>
+            <span class="muted" style="font-size:13px" id="c-count"></span>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="primary" id="c-start">Iniciar guerra</button>
+            <button id="c-reset">Restaurar missões padrão</button>
+          </div>
+        </div>
+        <div class="card" id="p-stations-card">
+          <h2>Computadores conectados</h2>
+          <p class="muted" style="margin:0" id="p-stations-hint">Abra este mesmo link nos computadores das equipes e escolha Equipe A ou Equipe B.</p>
+          <ul class="station-list" id="p-stations"></ul>
+        </div>
+      </div>
+
+      <!-- arena -->
+      <div class="arena" id="p-arena" hidden>
+        <div class="team A" id="tA"><span class="lead" hidden>NA FRENTE</span><span class="tname"></span><span class="score">0</span><div class="bar"><i></i></div><span class="chip">aguardando</span><span class="stations"></span></div>
+        <div class="stage" id="p-stage"></div>
+        <div class="team B" id="tB"><span class="lead" hidden>NA FRENTE</span><span class="tname"></span><span class="score">0</span><div class="bar"><i></i></div><span class="chip">aguardando</span><span class="stations"></span></div>
+      </div>
+
+      <!-- terminal do modo local -->
+      <div class="term" id="l-term" hidden>
+        <span class="label" id="l-term-label"></span>
+        <input id="l-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Digite o comando">
+      </div>
+
+      <!-- fim -->
+      <div class="card final" id="p-final" hidden></div>
+    </div>
+  </section>
+
+  <!-- EQUIPE -->
+  <section id="v-team" hidden>
+    <div class="team-screen">
+      <div class="team-head" id="e-head">
+        <h2 id="e-name"></h2>
+        <div class="mini-score"><span id="e-sa"></span><span id="e-sb"></span></div>
+      </div>
+      <div class="top">
+        <span class="conn" id="e-conn"></span>
+        <a class="role" href="#" style="padding:8px 14px;display:inline-block">Trocar de tela</a>
+      </div>
+      <div class="stage" id="e-stage"></div>
+      <div class="term" id="e-term">
+        <span class="label">Seu terminal · digite o comando exato</span>
+        <input id="e-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Digite o comando" disabled>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ------------------------- banco de missões ------------------------- */
+const DEFAULT_BANK = [
+"Porta de rede | Liberar a porta do SSH (22) no firewall | sudo ufw allow 22/tcp | Abra só as portas que o serviço realmente usa. Cada porta aberta é uma possível entrada.",
+"Porta de rede | Bloquear a porta do Telnet (23) | sudo ufw deny 23 | Telnet envia usuário e senha sem criptografia. Prefira SSH.",
+"Firewall | Ativar o firewall do Linux | sudo ufw enable | Um computador sem firewall aceita conexões de qualquer lugar.",
+"Firewall | Ver as regras ativas do firewall | sudo ufw status verbose | Revise as regras com frequência: regra esquecida vira brecha.",
+"Rede | Ver as portas que estão escutando | sudo ss -tulpn | Serviço que você não conhece escutando numa porta merece investigação.",
+"Rede | Testar a conexão com o servidor 192.168.0.10 | ping -c 4 192.168.0.10 | O ping confirma se a máquina responde, mas muitos firewalls bloqueiam ICMP.",
+"Rede | Mostrar os endereços IP desta máquina | ip addr show | Saber seu IP ajuda a identificar acessos estranhos na rede.",
+"Rede | Rastrear o caminho até o DNS 8.8.8.8 | traceroute 8.8.8.8 | Mostra por quais roteadores seus dados passam.",
+"Varredura | Descobrir serviços abertos no host 192.168.1.1 | nmap -sV 192.168.1.1 | Escanear rede alheia sem autorização é crime. Use só em laboratório.",
+"Acesso remoto | Entrar no servidor 10.0.0.5 como admin via SSH | ssh admin@10.0.0.5 | Use chaves SSH no lugar de senhas sempre que possível.",
+"Criptografia | Gerar um par de chaves SSH moderno | ssh-keygen -t ed25519 | A chave privada nunca sai do seu computador. Só a pública é compartilhada.",
+"Criptografia | Proteger o arquivo backup.zip com senha usando GPG | gpg -c backup.zip | Backup sem criptografia é um vazamento esperando para acontecer.",
+"Permissões | Deixar script.sh executável só para o dono | chmod 700 script.sh | Princípio do menor privilégio: cada um acessa só o que precisa.",
+"Permissões | Tirar a leitura de outros usuários do senhas.txt | chmod o-r senhas.txt | Arquivo com segredo nunca deve ficar legível para todos.",
+"Permissões | Ver as permissões dos arquivos da pasta | ls -la | O primeiro bloco (rwx) mostra quem pode ler, escrever e executar.",
+"Usuários | Trocar a senha do usuário atual | passwd | Senha forte: longa, única e guardada num gerenciador de senhas.",
+"Usuários | Criar o usuário aluno | sudo adduser aluno | Cada pessoa com seu próprio usuário. Conta compartilhada não deixa rastro.",
+"Usuários | Bloquear a conta do usuário visitante | sudo usermod -L visitante | Conta que não é mais usada deve ser bloqueada.",
+"Atualização | Atualizar a lista de pacotes | sudo apt update | A maioria dos ataques usa falhas que já têm correção publicada.",
+"Atualização | Instalar todas as atualizações | sudo apt upgrade -y | Atualizar é a defesa mais barata que existe.",
+"Logs | Acompanhar as tentativas de login em tempo real | sudo tail -f /var/log/auth.log | Muitas falhas seguidas de login indicam ataque de força bruta.",
+"Logs | Ver os últimos usuários que entraram no sistema | last | Login em horário estranho é um sinal de alerta.",
+"Processos | Encerrar à força o processo 4321 | kill -9 4321 | Processo desconhecido consumindo CPU pode ser malware minerando.",
+"Processos | Procurar processos do ssh | ps aux | grep ssh | Saber o que está rodando é o primeiro passo para achar intruso.",
+"Integridade | Gerar o hash SHA-256 do arquivo ubuntu.iso | sha256sum ubuntu.iso | Compare o hash com o do site oficial para saber se o arquivo foi alterado.",
+"Senhas | Gerar uma senha aleatória forte | openssl rand -base64 16 | Senha gerada por máquina é muito mais difícil de adivinhar.",
+"Malware | Escanear a pasta Downloads com o antivírus ClamAV | clamscan -r ~/Downloads | Arquivo baixado da internet é suspeito até ser verificado.",
+"Backup | Copiar a pasta /home para o HD de backup | rsync -av /home /mnt/backup | Regra 3-2-1: três cópias, duas mídias, uma fora do local.",
+"DNS | Consultar o DNS do site exemplo.com.br | nslookup exemplo.com.br | Ataques de phishing usam domínios parecidos com os verdadeiros.",
+"Web | Ver os cabeçalhos de segurança de um site HTTPS | curl -I https://exemplo.com.br | Cabeçalhos como HSTS protegem o usuário contra sites falsos.",
+"Windows | Ver toda a configuração de rede no Windows | ipconfig /all | Confira se o DNS configurado é o da sua rede, não um desconhecido.",
+"Windows | Limpar o cache de DNS no Windows | ipconfig /flushdns | Cache envenenado pode levar você para um site falso.",
+"Windows | Listar as conexões ativas com o número do processo | netstat -ano | Conexão para IP estranho com processo desconhecido? Investigue."
+].join("\n");
+
+function parseBank(text) {
+  const out = [];
+  for (const raw of String(text).split("\n")) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const p = line.split("|").map(s => s.trim());
+    if (p.length < 3) continue;
+    let item;
+    if (p.length === 3) item = { cat: p[0], mission: p[1], cmd: p[2], tip: "" };
+    else item = { cat: p[0], mission: p[1], cmd: p.slice(2, -1).join(" | "), tip: p[p.length - 1] };
+    item.cmd = norm(item.cmd);
+    if (item.cmd) out.push(item);
+  }
+  return out;
+}
+function norm(s) { return String(s || "").trim().replace(/\s+/g, " "); }
+
+/* ------------------------- utilidades ------------------------- */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fmt = ms => (ms / 1000).toFixed(2).replace(".", ",") + " s";
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("gdp:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("gdp:" + k, JSON.stringify(v)); } catch {} }
+};
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const now = () => performance.now();
+
+let audio = null;
+function beep(freq = 660, dur = 0.12, type = "square", vol = 0.05) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = vol;
+    o.connect(g); g.connect(audio.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+    o.stop(audio.currentTime + dur + 0.02);
+  } catch {}
+}
+
+/* digitação com cores: verde até onde está certo, vermelho no primeiro erro */
+function paintTyping(box, target, typed) {
+  box.replaceChildren();
+  let i = 0;
+  while (i < typed.length && i < target.length && typed[i] === target[i]) i++;
+  box.append(el("span", "ok", target.slice(0, i)));
+  if (i < typed.length) {
+    box.append(el("span", "err", target.slice(i, i + 1) || " "));
+    box.append(el("span", "rest", target.slice(i + 1)));
+  } else {
+    box.append(el("span", "rest", target.slice(i)));
+  }
+}
+function progressOf(target, typed) {
+  let i = 0;
+  const t = typed.replace(/\s+/g, " ");
+  while (i < t.length && i < target.length && t[i] === target[i]) i++;
+  return target.length ? i / target.length : 0;
+}
+
+/* ------------------------- configuração ------------------------- */
+const cfg = Object.assign({ na: "Equipe A", nb: "Equipe B", rounds: 12, time: 30, show: true, auto: true, bank: DEFAULT_BANK }, store.get("cfg", {}));
+function saveCfg() { store.set("cfg", cfg); }
+
+/* ------------------------- motor do jogo (painel) ------------------------- */
+/* fases: lobby → countdown → play → reveal → … → end
+   modo local: countdown/play acontecem por equipe (turn A, depois B) com "ready" entre elas */
+const G = {
+  mode: "live", gid: Math.random().toString(36).slice(2, 10),
+  phase: "lobby", round: 0, total: 0, list: [], ch: null,
+  scores: { A: 0, B: 0 }, subs: { A: null, B: null }, prog: { A: 0, B: 0 },
+  phaseEnd: 0, deadline: 0, playStart: 0, turn: null, result: null, history: [], firstAt: 0
+};
+
+function startGame() {
+  const bank = parseBank(cfg.bank);
+  if (!bank.length) return;
+  G.list = shuffle(bank.slice()).slice(0, Math.max(1, Math.min(cfg.rounds, bank.length)));
+  G.total = G.list.length; G.round = 0; G.scores = { A: 0, B: 0 }; G.history = [];
+  beep(520, .1); nextRound();
+}
+function nextRound() {
+  G.round++;
+  if (G.round > G.total) { G.phase = "end"; G.ch = null; broadcast(); beep(880, .4, "triangle", .08); return; }
+  G.ch = G.list[G.round - 1];
+  G.subs = { A: null, B: null }; G.prog = { A: 0, B: 0 }; G.result = null; G.firstAt = 0;
+  if (G.mode === "local") { G.turn = "A"; G.phase = "ready"; }
+  else { G.phase = "countdown"; G.phaseEnd = now() + 3000; }
+  broadcast();
+}
+function beginPlay() {
+  G.phase = "play"; G.playStart = now(); G.deadline = now() + cfg.time * 1000;
+  beep(990, .15);
+  broadcast();
+}
+function submit(team, ms) {
+  if (G.phase !== "play" || G.subs[team]) return;
+  if (G.mode === "live" && !G.subs.A && !G.subs.B) { G.deadline = Math.min(G.deadline, now() + 5000); }
+  G.subs[team] = { ms }; G.prog[team] = 1;
+  beep(team === "A" ? 700 : 820, .12, "triangle", .08);
+  if (G.mode === "local") { endTurn(); return; }
+  if (G.subs.A && G.subs.B) finishRound(); else broadcast();
+}
+function endTurn() {
+  if (G.turn === "A") { G.turn = "B"; G.phase = "ready"; broadcast(); }
+  else finishRound();
+}
+function finishRound() {
+  const ok = ["A", "B"].filter(t => G.subs[t]).sort((x, y) => G.subs[x].ms - G.subs[y].ms);
+  const pts = { A: 0, B: 0 };
+  if (ok[0]) pts[ok[0]] = 10;
+  if (ok[1]) pts[ok[1]] = 5;
+  G.scores.A += pts.A; G.scores.B += pts.B;
+  G.result = { pts, ms: { A: G.subs.A ? G.subs.A.ms : null, B: G.subs.B ? G.subs.B.ms : null }, winner: ok[0] || null };
+  G.history.push({ round: G.round, ch: G.ch, ...G.result });
+  G.phase = "reveal"; G.phaseEnd = now() + 8000;
+  broadcast();
+}
+function skipRound() {
+  if (G.phase === "lobby" || G.phase === "end") return;
+  G.result = { pts: { A: 0, B: 0 }, ms: { A: null, B: null }, winner: null, skipped: true };
+  G.history.push({ round: G.round, ch: G.ch, ...G.result });
+  nextRound();
+}
+function stopGame() { if (G.phase === "lobby") return; G.phase = "end"; broadcast(); }
+
+function tick() {
+  const t = now();
+  if (G.phase === "countdown" && t >= G.phaseEnd) beginPlay();
+  else if (G.phase === "play" && t >= G.deadline) {
+    if (G.mode === "local") endTurn(); else finishRound();
+  } else if (G.phase === "reveal" && cfg.auto && t >= G.phaseEnd) nextRound();
+  renderPanel();
+}
+
+/* estado público enviado às equipes */
+function pub() {
+  return {
+    v: 1, gid: G.gid, phase: G.phase, round: G.round, total: G.total,
+    ch: (G.phase === "play" || G.phase === "reveal") && G.ch ? G.ch : null,
+    cat: G.ch ? G.ch.cat : null,
+    show: !!cfg.show, names: { A: cfg.na, B: cfg.nb }, scores: G.scores,
+    remaining: G.phase === "play" ? Math.max(0, G.deadline - now()) : G.phase === "countdown" ? Math.max(0, G.phaseEnd - now()) : 0,
+    time: cfg.time, subs: { A: !!G.subs.A, B: !!G.subs.B }, result: G.result
+  };
+}
+
+/* ------------------------- sala ao vivo ------------------------- */
+let room = null, roomReady = false, connected = false;
+const roomWaiters = [];
+function createRoom() {
+  const peer = Math.random().toString(36).slice(2, 12);
+  let conn = false, myPres = {}, list = [], prevIds = new Set(), presTimer = null;
+  const topicH = {}, peerH = [], connH = [];
+  const post = (p, b) => fetch(p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }).then(() => {}).catch(() => {});
+  const setConn = c => { if (c === conn) return; conn = c; connH.forEach(f => f(c)); };
+  const pushPres = () => { if (presTimer) return; presTimer = setTimeout(() => { presTimer = null; post("presence", { peer, presence: myPres }); }, 60); };
+  const es = new EventSource("events?peer=" + peer);
+  es.onopen = () => { setConn(true); pushPres(); };
+  es.onerror = () => setConn(false);
+  es.addEventListener("msg", e => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    const msg = { topic: m.topic, data: m.data, peer: m.peer, kind: "viewer", isMe: m.peer === peer, sameTab: m.peer === peer, by: null, guest: false };
+    (topicH[m.topic] || []).forEach(f => f(msg));
+  });
+  es.addEventListener("peers", e => {
+    let l; try { l = JSON.parse(e.data); } catch { return; }
+    const ids = new Set(l.map(p => p.peer));
+    const joined = l.filter(p => !prevIds.has(p.peer));
+    const left = [...prevIds].filter(id => !ids.has(id));
+    prevIds = ids; list = l;
+    peerH.forEach(f => f({ peers: l, joined, left, updated: [] }));
+  });
+  return {
+    emit: (topic, data) => post("emit", { peer, topic, data }),
+    on: (t, f) => { (topicH[t] = topicH[t] || []).push(f); return () => {}; },
+    presence: patch => { for (const k in patch) { if (patch[k] === null) delete myPres[k]; else myPres[k] = patch[k]; } pushPres(); return Promise.resolve(); },
+    peers: () => list,
+    onPeers: f => { peerH.push(f); return () => {}; },
+    connected: () => conn,
+    onConnection: f => { connH.push(f); setTimeout(() => f(conn), 0); return () => {}; }
+  };
+}
+room = createRoom(); roomReady = true;
+function whenRoom(fn) { fn(room); }
+
+let lastEmit = 0;
+function broadcast() {
+  renderPanel();
+  if (G.mode !== "live" || !room) return;
+  lastEmit = now();
+  room.emit("state", pub()).catch(() => {});
+}
+
+/* ------------------------- painel: render ------------------------- */
+let peerList = [];
+function teamName(t, names) { return (names || { A: cfg.na, B: cfg.nb })[t] || ("Equipe " + t); }
+
+function renderPanel() {
+  if (view !== "panel" && view !== "local") return;
+  const lobby = G.phase === "lobby";
+  $("p-lobby").hidden = !lobby;
+  $("p-arena").hidden = lobby || G.phase === "end";
+  $("p-final").hidden = G.phase !== "end";
+  $("p-next").hidden = G.phase !== "reveal";
+  $("p-skip").hidden = !["countdown", "play", "ready"].includes(G.phase);
+  $("p-stop").hidden = lobby || G.phase === "end";
+  $("p-round").textContent = lobby || G.phase === "end" ? "" : `Rodada ${Math.min(G.round, G.total)} de ${G.total}`;
+  $("p-stations-card").hidden = G.mode === "local";
+
+  if (lobby) { renderStations(); return; }
+  if (G.phase === "end") { renderFinal(); return; }
+
+  // placares
+  for (const t of ["A", "B"]) {
+    const card = $("t" + t);
+    card.querySelector(".tname").textContent = teamName(t);
+    card.querySelector(".score").textContent = G.scores[t];
+    card.querySelector(".lead").hidden = !(G.scores[t] > G.scores[t === "A" ? "B" : "A"]);
+    card.querySelector(".bar > i").style.width = Math.round((G.subs[t] ? 1 : G.prog[t]) * 100) + "%";
+    const chip = card.querySelector(".chip");
+    let txt = "aguardando", cls = "chip";
+    if (G.subs[t]) { txt = "✔ " + fmt(G.subs[t].ms); cls += " ok"; }
+    else if (G.phase === "play" && (G.mode === "live" || G.turn === t)) { txt = G.prog[t] > 0 ? "digitando…" : "na missão"; cls += " live"; }
+    else if (G.phase === "reveal") { txt = "não completou"; }
+    else if (G.mode === "local" && G.turn === t && G.phase === "ready") { txt = "é a vez"; cls += " live"; }
+    chip.className = cls; chip.textContent = txt;
+    const st = card.querySelector(".stations");
+    if (G.mode === "live") {
+      const n = peerList.filter(p => p.presence && p.presence.role === "team" && p.presence.team === t).length;
+      st.textContent = n ? `${n} computador${n > 1 ? "es" : ""} conectado${n > 1 ? "s" : ""}` : "nenhum computador conectado";
+    } else st.textContent = "";
+  }
+  renderStage($("p-stage"), stageModel(), G.mode === "local" ? $("l-input").value : null);
+  renderLocalTerm();
+}
+
+function stageModel() {
+  const m = pub();
+  m.remaining = G.phase === "play" ? Math.max(0, G.deadline - now()) : Math.max(0, G.phaseEnd - now());
+  m.turn = G.turn; m.mode = G.mode; m.ch = G.ch;
+  m.subsFull = G.subs;
+  return m;
+}
+
+/* palco compartilhado (painel e equipe) */
+function renderStage(box, m, typed, me) {
+  const key = [m.phase, m.round, m.turn, m.show, m.subs && m.subs.A, m.subs && m.subs.B, typed == null ? "" : "t"].join("|");
+  if (box.dataset.key !== key) { box.dataset.key = key; buildStage(box, m, me); }
+  // partes dinâmicas
+  const timer = box.querySelector(".timer");
+  if (timer) {
+    const frac = m.time ? Math.max(0, Math.min(1, m.remaining / (m.time * 1000))) : 0;
+    timer.firstChild.style.width = (frac * 100).toFixed(1) + "%";
+    timer.classList.toggle("low", m.remaining < 5000);
+    const tl = box.querySelector(".tleft"); if (tl) tl.textContent = Math.ceil(m.remaining / 1000) + " s";
+  }
+  const cd = box.querySelector(".big-count");
+  if (cd) cd.textContent = Math.max(1, Math.ceil(m.remaining / 1000));
+  const cmd = box.querySelector(".cmd.live-typing");
+  if (cmd && m.ch && typed != null) paintTyping(cmd, m.ch.cmd, typed);
+}
+
+function buildStage(box, m, me) {
+  box.replaceChildren();
+  const meta = el("div", "meta");
+  const names = m.names;
+  if (m.phase === "countdown" || m.phase === "ready") {
+    meta.append(el("span", "cat", m.cat || "Missão"), el("span", "label tab", `Missão ${m.round} de ${m.total}`));
+    box.append(meta);
+    if (m.phase === "ready") {
+      const who = teamName(m.turn, names);
+      const h = el("div", "status-line", `Vez da ${who}`);
+      h.style.color = m.turn === "A" ? "var(--a)" : "var(--b)";
+      box.append(h, el("p", "notice", "Quando a equipe estiver no teclado, aperte Enter ou o botão. A contagem começa em seguida."));
+      const b = el("button", "primary", "Começar a vez");
+      b.addEventListener("click", localGo);
+      box.append(b);
+    } else {
+      box.append(el("div", "notice", "Prepare os dedos…"), el("div", "big-count", "3"));
+    }
+    return;
+  }
+  if (m.phase === "play" && m.ch) {
+    meta.append(el("span", "cat", m.ch.cat), el("span", "label tab tleft", ""));
+    box.append(meta, el("div", "mission", m.ch.mission));
+    const showLive = m.mode === "local" || me;
+    if (m.show) {
+      const c = el("div", "cmd" + (showLive ? " live-typing" : ""), m.ch.cmd);
+      box.append(c);
+    } else {
+      box.append(el("div", "cmd hidden-cmd", "• • • modo desafio • • •"));
+    }
+    const tm = el("div", "timer"); tm.append(el("i")); box.append(tm);
+    let note = "";
+    if (m.mode === "local") note = `${teamName(m.turn, names)} digitando. Errou? Apague e continue.`;
+    else if (m.subs && (m.subs.A || m.subs.B) && !(m.subs.A && m.subs.B)) {
+      const done = m.subs.A ? "A" : "B";
+      note = `${teamName(done, names)} completou! A outra equipe ainda pode garantir 5 pontos.`;
+    } else note = "Primeira equipe a digitar o comando certo leva 10 pontos.";
+    box.append(el("div", "notice", note));
+    return;
+  }
+  if (m.phase === "reveal" && m.ch && m.result) {
+    meta.append(el("span", "cat", m.ch.cat), el("span", "label", m.result.skipped ? "Missão pulada" : "Resultado"));
+    box.append(meta, el("div", "mission", m.ch.mission));
+    box.append(el("div", "cmd", m.ch.cmd));
+    const rv = el("div", "reveal"), rows = el("div", "rows");
+    const order = ["A", "B"].sort((x, y) => (m.result.pts[y] - m.result.pts[x]));
+    for (const t of order) {
+      const r = el("div", "row " + t);
+      const ms = m.result.ms[t];
+      r.append(el("span", null, teamName(t, names)), el("span", "tab", ms != null ? `${fmt(ms)} · +${m.result.pts[t]}` : "não completou · +0"));
+      rows.append(r);
+    }
+    rv.append(rows);
+    if (m.ch.tip) { const tip = el("div", "tip"); tip.append(el("span", "label", "Dica de segurança"), el("p", null, m.ch.tip)); rv.append(tip); }
+    box.append(rv);
+    return;
+  }
+  box.append(el("div", "status-line", "Aguardando o painel iniciar a guerra…"));
+}
+
+function renderStations() {
+  const ul = $("p-stations"); ul.replaceChildren();
+  const hint = $("p-stations-hint");
+  if (G.mode !== "live") return;
+  if (!room) {
+    hint.textContent = roomReady
+      ? "Sem conexão com o servidor. Verifique a internet ou use o Modo 1 computador."
+      : "Conectando…";
+    return;
+  }
+  const teams = peerList.filter(p => p.presence && p.presence.role === "team");
+  hint.textContent = teams.length ? "Tudo pronto quando as duas equipes aparecerem aqui." : "Abra este mesmo link nos computadores das equipes e escolha Equipe A ou Equipe B.";
+  const me = el("li"); me.append(el("span", "dot P"), el("span", null, "Este painel")); ul.append(me);
+  for (const p of teams) {
+    const li = el("li"); const t = p.presence.team === "B" ? "B" : "A";
+    li.append(el("span", "dot " + t), el("span", null, teamName(t) + " · computador conectado"));
+    ul.append(li);
+  }
+}
+
+function renderFinal() {
+  const box = $("p-final");
+  if (box.dataset.done === G.gid + G.history.length) return;
+  box.dataset.done = G.gid + G.history.length;
+  box.replaceChildren();
+  const { A, B } = G.scores;
+  const w = A === B ? null : A > B ? "A" : "B";
+  box.append(el("span", "label", "Fim da guerra"));
+  const champ = el("div", "champ", w ? teamName(w) + " venceu!" : "Empate!");
+  if (w) champ.style.color = w === "A" ? "var(--a)" : "var(--b)";
+  box.append(champ);
+  const sc = el("div", "mini-score");
+  const sa = el("span", null, `${teamName("A")} ${A}`); sa.style.color = "var(--a)";
+  const sb = el("span", null, `${teamName("B")} ${B}`); sb.style.color = "var(--b)";
+  sc.append(sa, sb); box.append(sc);
+  if (G.history.length) {
+    const wrap = el("div", "table-wrap"), tb = el("table");
+    const head = el("tr"); ["#", "Missão", "Comando", teamName("A"), teamName("B")].forEach(h => head.append(el("th", null, h)));
+    tb.append(head);
+    for (const h of G.history) {
+      const tr = el("tr");
+      tr.append(el("td", "tab", h.round), el("td", null, h.ch.cat), el("td", "cmdcell", h.ch.cmd));
+      for (const t of ["A", "B"]) tr.append(el("td", "tab", h.ms[t] != null ? `${fmt(h.ms[t])} (+${h.pts[t]})` : "—"));
+      tb.append(tr);
+    }
+    wrap.append(tb); box.append(wrap);
+  }
+  const again = el("button", "primary", "Nova partida");
+  again.addEventListener("click", () => { G.phase = "lobby"; G.gid = Math.random().toString(36).slice(2, 10); fillCfg(); broadcast(); });
+  box.append(again);
+}
+
+/* ------------------------- painel: lobby ------------------------- */
+function fillCfg() {
+  $("c-na").value = cfg.na; $("c-nb").value = cfg.nb; $("c-rounds").value = cfg.rounds; $("c-time").value = cfg.time;
+  $("c-show").checked = cfg.show; $("c-auto").checked = cfg.auto; $("c-bank").value = cfg.bank; countBank();
+}
+function countBank() {
+  const n = parseBank($("c-bank").value).length;
+  $("c-count").textContent = `${n} missões válidas. Linhas começando com # são ignoradas.`;
+  $("c-start").disabled = n === 0;
+}
+function readCfg() {
+  cfg.na = norm($("c-na").value) || "Equipe A";
+  cfg.nb = norm($("c-nb").value) || "Equipe B";
+  cfg.rounds = Math.max(1, Math.min(60, parseInt($("c-rounds").value, 10) || 12));
+  cfg.time = Math.max(5, Math.min(180, parseInt($("c-time").value, 10) || 30));
+  cfg.show = $("c-show").checked; cfg.auto = $("c-auto").checked; cfg.bank = $("c-bank").value;
+  saveCfg();
+}
+["c-na", "c-nb", "c-rounds", "c-time", "c-show", "c-auto"].forEach(id => $(id).addEventListener("change", () => { readCfg(); broadcast(); }));
+$("c-bank").addEventListener("input", countBank);
+$("c-bank").addEventListener("change", readCfg);
+$("c-reset").addEventListener("click", () => { $("c-bank").value = DEFAULT_BANK; readCfg(); countBank(); });
+$("c-start").addEventListener("click", () => { readCfg(); startGame(); });
+$("p-next").addEventListener("click", () => { if (G.phase === "reveal") nextRound(); });
+$("p-skip").addEventListener("click", skipRound);
+$("p-stop").addEventListener("click", stopGame);
+
+/* ------------------------- modo local ------------------------- */
+function localGo() {
+  if (G.mode !== "local" || G.phase !== "ready") return;
+  G.phase = "countdown"; G.phaseEnd = now() + 3000; $("l-input").value = ""; broadcast();
+}
+function renderLocalTerm() {
+  const term = $("l-term"), inp = $("l-input");
+  const on = G.mode === "local" && G.phase === "play";
+  term.hidden = !(G.mode === "local" && ["play", "countdown"].includes(G.phase));
+  term.className = "term " + (G.turn || "");
+  $("l-term-label").textContent = G.turn ? `Terminal · vez da ${teamName(G.turn)}` : "";
+  if (inp.disabled === on) { inp.disabled = !on; if (on) { inp.value = ""; inp.focus(); } }
+}
+$("l-input").addEventListener("input", e => {
+  if (G.mode !== "local" || G.phase !== "play" || !G.ch) return;
+  const v = e.target.value;
+  G.prog[G.turn] = progressOf(G.ch.cmd, v);
+  e.target.classList.remove("bad");
+  if (norm(v) === G.ch.cmd) { const ms = now() - G.playStart; e.target.value = ""; submit(G.turn, ms); }
+  else renderPanel();
+});
+$("l-input").addEventListener("keydown", e => {
+  if (e.key === "Enter" && G.mode === "local" && G.phase === "play") { e.preventDefault(); flashBad(e.target); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && view === "local" && G.phase === "ready" && document.activeElement.tagName !== "TEXTAREA") { e.preventDefault(); localGo(); }
+  else if (e.key === "Enter" && view === "local" && G.phase === "reveal" && document.activeElement === document.body) nextRound();
+});
+function flashBad(inp) { inp.classList.remove("bad"); void inp.offsetWidth; inp.classList.add("bad"); beep(180, .12, "sawtooth", .04); }
+function blockPaste(inp) { ["paste", "drop"].forEach(ev => inp.addEventListener(ev, e => { e.preventDefault(); flashBad(inp); })); }
+blockPaste($("l-input")); blockPaste($("e-input"));
+
+/* ------------------------- painel: sala ao vivo ------------------------- */
+let panelRoomBound = false;
+function bindPanelRoom() {
+  whenRoom(r => {
+    renderPanel(); updateConn($("p-conn"), r);
+    if (!r || panelRoomBound) return;
+    panelRoomBound = true;
+    r.presence({ role: "painel", gid: G.gid }).catch(() => {});
+    r.onConnection(c => { connected = c; updateConn($("p-conn"), r); if (c && G.mode === "live") broadcast(); });
+    r.onPeers(ch => {
+      peerList = ch.peers.slice();
+      if (ch.joined.length && G.mode === "live" && view === "panel") broadcast();
+      if (G.mode !== "live" || view !== "panel") return;
+      for (const p of ch.peers) {
+        const s = p.presence || {};
+        if (s.role !== "team" || s.gid !== G.gid || s.round !== G.round) continue;
+        const t = s.team === "B" ? "B" : "A";
+        if (G.phase === "play" && !G.subs[t]) {
+          if (typeof s.prog === "number") G.prog[t] = Math.max(0, Math.min(1, s.prog));
+          if (s.ok === true && typeof s.ms === "number" && s.ms > 0 && s.ms < cfg.time * 1000 + 3000) submit(t, s.ms);
+        }
+      }
+      renderPanel();
+    });
+  });
+}
+function updateConn(node, r) {
+  node.hidden = false;
+  if (!r) { node.className = "conn off"; node.textContent = "sem conexão"; return; }
+  const c = r.connected();
+  node.className = "conn " + (c ? "on" : "off");
+  node.textContent = c ? "ao vivo" : "conectando…";
+}
+// reenviar o estado de tempos em tempos para quem chegou atrasado
+setInterval(() => { if (view === "panel" && G.mode === "live" && room && now() - lastEmit > 2000) broadcast(); }, 1000);
+
+/* ------------------------- tela da equipe ------------------------- */
+const T = { team: "A", st: null, key: "", start: 0, deadlineLocal: 0, done: false, hostPeer: null };
+let teamBound = false;
+function bindTeamRoom() {
+  whenRoom(r => {
+    updateConn($("e-conn"), r);
+    if (!r) { $("e-conn").textContent = "sem conexão com o servidor"; renderTeam(); return; }
+    r.presence({ role: "team", team: T.team, gid: null, round: 0, ok: false, ms: null, prog: 0 }).catch(() => {});
+    if (teamBound) return;
+    teamBound = true;
+    r.onConnection(() => updateConn($("e-conn"), r));
+    r.on("state", msg => {
+      if (view !== "team" || msg.kind !== "viewer") return;
+      const s = msg.data;
+      if (!s || s.v !== 1 || typeof s.gid !== "string") return;
+      if (T.hostPeer && T.hostPeer !== msg.peer && T.st && T.st.gid !== s.gid && now() - T.lastMsg < 5000) return; // ignora segundo painel
+      T.hostPeer = msg.peer; T.lastMsg = now();
+      onTeamState(s);
+    });
+  });
+}
+function onTeamState(s) {
+  const key = s.gid + ":" + s.round + ":" + s.phase;
+  const prev = T.st; T.st = s;
+  T.deadlineLocal = now() + (s.remaining || 0);
+  if (key !== T.key) {
+    T.key = key;
+    if (s.phase === "play") {
+      T.start = now(); T.done = false;
+      const inp = $("e-input"); inp.value = ""; inp.classList.remove("good", "bad");
+      room && room.presence({ gid: s.gid, round: s.round, ok: false, ms: null, prog: 0 }).catch(() => {});
+      beep(990, .15);
+    }
+  }
+  if (prev && prev.result !== s.result && s.phase === "reveal" && s.result && s.result.winner === T.team) beep(1100, .25, "triangle", .08);
+  renderTeam();
+}
+function renderTeam() {
+  if (view !== "team") return;
+  const s = T.st, t = T.team;
+  const head = $("e-head"); head.className = "team-head " + t;
+  const names = s ? s.names : { A: "Equipe A", B: "Equipe B" };
+  $("e-name").textContent = names[t];
+  $("e-sa").textContent = s ? `${names.A} ${s.scores.A}` : "";
+  $("e-sb").textContent = s ? `${names.B} ${s.scores.B}` : "";
+  $("e-term").className = "term " + t;
+  const inp = $("e-input");
+  const playing = s && s.phase === "play" && !T.done && !(s.subs && s.subs[t]);
+  if (inp.disabled === !!playing) { inp.disabled = !playing; if (playing) inp.focus(); }
+  const box = $("e-stage");
+  if (!s) { box.dataset.key = ""; box.replaceChildren(el("div", "status-line", "Aguardando o painel central…"), el("p", "notice", "Deixe esta tela aberta. Quando o professor iniciar a guerra, a missão aparece aqui.")); return; }
+  if (s.phase === "lobby") { box.dataset.key = "lobby"; box.replaceChildren(el("div", "status-line", "Conectado! Aguardando o início da guerra…"), el("p", "notice", `Vocês são a ${names[t]}. Digitem o comando exatamente como aparece. Colar não vale.`)); return; }
+  if (s.phase === "end") {
+    box.dataset.key = "end";
+    const { A, B } = s.scores; const w = A === B ? null : A > B ? "A" : "B";
+    box.replaceChildren(el("span", "label", "Fim da guerra"), el("div", "mission", w ? (w === t ? "Vitória da sua equipe!" : `${names[w]} venceu.`) : "Empate!"), el("p", "notice", `Placar final: ${names.A} ${A} × ${B} ${names.B}`));
+    return;
+  }
+  const m = Object.assign({}, s, { remaining: Math.max(0, T.deadlineLocal - now()), mode: "live", turn: null });
+  if (T.done && s.phase === "play") m.subs = Object.assign({}, s.subs, { [t]: true });
+  renderStage(box, m, s.phase === "play" ? inp.value : null, true);
+  if (T.done && s.phase === "play") {
+    let n = box.querySelector(".done-note");
+    if (!n) { n = el("div", "status-line done-note"); n.style.color = "var(--ok)"; box.append(n); }
+    n.textContent = `Comando aceito em ${fmt(T.doneMs)}. Aguardando a outra equipe…`;
+  }
+}
+$("e-input").addEventListener("input", e => {
+  const s = T.st; if (!s || s.phase !== "play" || !s.ch || T.done) return;
+  const v = e.target.value;
+  e.target.classList.remove("bad");
+  const prog = progressOf(s.ch.cmd, v);
+  if (norm(v) === s.ch.cmd) {
+    const ms = Math.max(1, now() - T.start);
+    T.done = true; T.doneMs = ms; e.target.classList.add("good"); e.target.disabled = true;
+    room && room.presence({ gid: s.gid, round: s.round, ok: true, ms: Math.round(ms), prog: 1 }).catch(() => {});
+    beep(760, .15, "triangle", .08);
+  } else {
+    room && room.presence({ gid: s.gid, round: s.round, prog: Math.round(prog * 100) / 100 }).catch(() => {});
+  }
+  renderTeam();
+});
+$("e-input").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); flashBad(e.target); } });
+
+/* ------------------------- rotas ------------------------- */
+let view = "home";
+function route() {
+  const h = location.hash.replace("#", "");
+  ["v-home", "v-panel", "v-team"].forEach(id => $(id).hidden = true);
+  if (h === "painel" || h === "local") {
+    const mode = h === "local" ? "local" : "live";
+    if (G.mode !== mode || view !== h) { G.mode = mode; if (G.phase !== "lobby") { G.phase = "lobby"; } }
+    view = h === "local" ? "local" : "panel";
+    $("v-panel").hidden = false;
+    $("p-mode").textContent = mode === "local" ? "Modo 1 computador" : "Painel central";
+    $("p-conn").hidden = mode === "local";
+    fillCfg();
+    if (mode === "live") bindPanelRoom();
+    renderPanel();
+  } else if (h === "equipe-a" || h === "equipe-b") {
+    view = "team"; T.team = h === "equipe-b" ? "B" : "A";
+    $("v-team").hidden = false;
+    bindTeamRoom(); renderTeam();
+  } else {
+    view = "home"; $("v-home").hidden = false;
+    if (room) room.presence({ role: "visitante", team: null }).catch(() => {});
+  }
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+route();
+setInterval(() => { if (view === "panel" || view === "local") tick(); else if (view === "team" && T.st && T.st.phase === "play") renderTeam(); }, 100);
+})();
+</script>
+
+</html>
