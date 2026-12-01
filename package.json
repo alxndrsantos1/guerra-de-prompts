@@ -1,0 +1,9 @@
+{
+  "name": "guerra-de-prompts",
+  "version": "1.0.0",
+  "description": "Competição de comandos de segurança entre duas equipes, com painel ao vivo.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
