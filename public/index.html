@@ -178,6 +178,20 @@ td.cmdcell { font-family: var(--mono); white-space: normal; min-width: 200px; }
 .team-head h2 { font-size: clamp(26px, 4vw, 44px); }
 .mini-score { display: flex; gap: 18px; font-family: var(--display); font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; }
 
+.field select { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); width: 100%; }
+.team .score.frac { font-size: clamp(44px, 5.5vw, 76px); }
+.rlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 300px; overflow: auto; }
+.rlist li { display: flex; gap: 10px; padding: 6px 10px; border-radius: 6px; font-size: 14px; color: var(--muted); }
+.rlist li.done { color: var(--ok); }
+.rlist li.cur { background: var(--panel-2); color: var(--fg); font-weight: 600; }
+.rlist .mk { width: 1.2em; flex: none; text-align: center; }
+.side-extra { display: grid; gap: 12px; }
+.side-extra:empty { display: none; }
+.race-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.rtable th.ck, .rtable td.ck { text-align: center; }
+.rtable td.ck { font-weight: 700; font-size: 17px; }
+.rtable td.ck.A { color: var(--a); } .rtable td.ck.B { color: var(--b); }
+.rtable td.mm { white-space: normal; min-width: 220px; }
 @media (prefers-reduced-motion: reduce) { .bar > i, .term input.bad { transition: none; animation: none; } }
 </style>
 
@@ -188,7 +202,7 @@ td.cmdcell { font-family: var(--mono); white-space: normal; min-width: 200px; }
       <div class="hero">
         <span class="label">Culminância · Segurança da informação</span>
         <h1 style="font-size:clamp(38px,7vw,76px);line-height:1"><span style="color:var(--a)">Guerra</span> de <span style="color:var(--b)">Prompts</span></h1>
-        <p>Duas equipes, uma missão por rodada. Quem digitar o comando certo primeiro leva 10 pontos; a outra equipe ainda ganha 5 se acertar dentro do tempo.</p>
+        <p>Duas equipes digitando comandos de segurança. No <b>Duelo</b>, é uma missão por vez e quem digitar primeiro leva os pontos. Na <b>Corrida</b>, as equipes recebem a mesma lista e vence quem completar tudo primeiro.</p>
       </div>
       <div class="roles">
         <a class="role" href="#painel"><span class="label">Projetor</span><h3>Painel central</h3><p>Configura a partida, mostra as missões e o placar ao vivo das duas equipes.</p></a>
@@ -201,7 +215,7 @@ td.cmdcell { font-family: var(--mono); white-space: normal; min-width: 200px; }
         <ol>
           <li>Abra este mesmo endereço nos três computadores (projetor e um para cada equipe).</li>
           <li>No projetor, escolha <b>Painel central</b>. Em cada computador das equipes, escolha <b>Equipe A</b> ou <b>Equipe B</b>.</li>
-          <li>No painel, confira se as duas equipes aparecem como conectadas, ajuste nomes, rodadas e tempo, e clique em <b>Iniciar guerra</b>.</li>
+          <li>No painel, confira se as duas equipes aparecem como conectadas, escolha o modo (Duelo ou Corrida), ajuste nomes e tempo, e clique em <b>Iniciar guerra</b>.</li>
           <li>O comando aparece nas telas. Digitar o comando exato já marca o ponto. Colar texto é bloqueado.</li>
         </ol>
         <p class="muted" style="margin:0">Sem internet ou sem login nos computadores das equipes? Use o <b>Modo 1 computador</b>.</p>
@@ -231,11 +245,14 @@ td.cmdcell { font-family: var(--mono); white-space: normal; min-width: 200px; }
           <div class="fields">
             <label class="field"><span class="label" style="color:var(--a)">Nome da Equipe A</span><input type="text" id="c-na" maxlength="24"></label>
             <label class="field"><span class="label" style="color:var(--b)">Nome da Equipe B</span><input type="text" id="c-nb" maxlength="24"></label>
-            <label class="field"><span class="label">Rodadas</span><input type="number" id="c-rounds" min="1" max="60"></label>
-            <label class="field"><span class="label">Tempo por missão (s)</span><input type="number" id="c-time" min="5" max="180"></label>
+            <label class="field"><span class="label">Modo de jogo</span><select id="c-mode"><option value="duelo">Duelo · missão por missão</option><option value="corrida">Corrida · lista de missões</option></select></label>
+            <label class="field"><span class="label" id="c-rounds-l">Rodadas</span><input type="number" id="c-rounds" min="1" max="60"></label>
+            <label class="field" id="f-time"><span class="label">Tempo por missão (s)</span><input type="number" id="c-time" min="5" max="180"></label>
+            <label class="field" id="f-racemin" hidden><span class="label">Tempo total da corrida (min)</span><input type="number" id="c-racemin" min="1" max="30"></label>
           </div>
           <label class="check"><input type="checkbox" id="c-show"> <span>Mostrar o comando na tela (desligado = modo desafio: só a missão aparece)</span></label>
-          <label class="check"><input type="checkbox" id="c-auto"> <span>Avançar sozinho para a próxima rodada depois de 8 s</span></label>
+          <p class="muted" id="c-mode-desc" style="margin:0"></p>
+          <label class="check" id="f-auto"><input type="checkbox" id="c-auto"> <span>Avançar sozinho para a próxima rodada depois de 8 s</span></label>
           <div class="field">
             <span class="label">Banco de missões · uma por linha: categoria | missão | comando | dica de segurança</span>
             <textarea id="c-bank" spellcheck="false"></textarea>
@@ -265,6 +282,7 @@ td.cmdcell { font-family: var(--mono); white-space: normal; min-width: 200px; }
         <span class="label" id="l-term-label"></span>
         <input id="l-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Digite o comando">
       </div>
+      <div class="side-extra" id="l-extra"></div>
 
       <!-- fim -->
       <div class="card final" id="p-final" hidden></div>
@@ -287,6 +305,7 @@ td.cmdcell { font-family: var(--mono); white-space: normal; min-width: 200px; }
         <span class="label">Seu terminal · digite o comando exato</span>
         <input id="e-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Digite o comando" disabled>
       </div>
+      <div class="side-extra" id="e-extra"></div>
     </div>
   </section>
 </div>
@@ -329,7 +348,30 @@ const DEFAULT_BANK = [
 "Web | Ver os cabeçalhos de segurança de um site HTTPS | curl -I https://exemplo.com.br | Cabeçalhos como HSTS protegem o usuário contra sites falsos.",
 "Windows | Ver toda a configuração de rede no Windows | ipconfig /all | Confira se o DNS configurado é o da sua rede, não um desconhecido.",
 "Windows | Limpar o cache de DNS no Windows | ipconfig /flushdns | Cache envenenado pode levar você para um site falso.",
-"Windows | Listar as conexões ativas com o número do processo | netstat -ano | Conexão para IP estranho com processo desconhecido? Investigue."
+"Windows | Listar as conexões ativas com o número do processo | netstat -ano | Conexão para IP estranho com processo desconhecido? Investigue.",
+"Senhas | Gerar 5 senhas fortes de 16 caracteres com o pwgen | pwgen -s 16 5 | Uma senha diferente para cada serviço: se uma vazar, as outras continuam seguras.",
+"Senhas | Obrigar o usuário aluno a trocar a senha no próximo login | sudo passwd -e aluno | Senha provisória entregue pelo suporte deve ser trocada no primeiro acesso.",
+"Senhas | Ver a política de validade da senha do usuário aluno | sudo chage -l aluno | Saber quando a senha expira evita ser pego de surpresa e ficar sem acesso.",
+"Senhas | Fazer a senha do usuário aluno valer no máximo 90 dias | sudo chage -M 90 aluno | Troca periódica limita o estrago de uma senha que vazou sem ninguém perceber.",
+"Senhas | Ver as tentativas de login erradas do usuário aluno | sudo faillock --user aluno | Bloquear a conta depois de várias tentativas erradas impede ataques de força bruta.",
+"Senhas | Gerar o hash SHA-256 da senha senha123 | echo -n senha123 | sha256sum | Sistemas guardam o hash, não a senha. Mesmo assim, senha fraca é descoberta em segundos com listas de senhas vazadas.",
+"Senhas | Abrir o cofre de senhas cofre.kdbx no KeePassXC | keepassxc-cli open cofre.kdbx | Com um gerenciador de senhas você só precisa decorar uma senha mestra forte.",
+"Senhas | Ver as regras de senha do Windows | net accounts | Confira o tamanho mínimo e o bloqueio por tentativas: são as defesas mais simples contra força bruta.",
+"Senhas | Exigir senhas de no mínimo 12 caracteres no Windows | net accounts /minpwlen:12 | Tamanho vale mais que símbolo: uma frase longa é mais forte que uma palavra curta cheia de @#!.",
+"Senhas | Bloquear a conta no Windows depois de 5 senhas erradas | net accounts /lockoutthreshold:5 | Sem limite de tentativas, um robô testa milhares de senhas por minuto.",
+"Senhas | Obrigar o usuário aluno a ter senha no Windows | net user aluno /passwordreq:yes | Conta sem senha é a porta mais fácil de qualquer rede.",
+"Phishing | Descobrir quem registrou o domínio banco-seguro-login.com | whois banco-seguro-login.com | Domínio criado há poucos dias imitando um banco é sinal clássico de golpe.",
+"Phishing | Descobrir o IP do domínio suspeito paypa1-conta.com | dig +short paypa1-conta.com | Repare no 1 no lugar do l: golpistas usam letras e números parecidos para enganar.",
+"Phishing | Ver para onde um link encurtado leva, sem abrir no navegador | curl -sI https://bit.ly/premio-gratis | grep -i location | Link encurtado esconde o destino. Descubra para onde ele vai antes de clicar.",
+"Phishing | Ver os servidores de e-mail (MX) do domínio exemplo.com.br | dig MX exemplo.com.br | E-mail que diz ser de uma empresa, mas sai de outro servidor, é suspeito.",
+"Phishing | Ver os registros TXT (SPF) do domínio exemplo.com.br | dig TXT exemplo.com.br | O SPF diz quais servidores podem enviar e-mail pelo domínio. Sem ele, é fácil falsificar o remetente.",
+"Phishing | Ver o caminho real do e-mail suspeito.eml | grep -i received suspeito.eml | O nome do remetente pode ser falso. Os cabeçalhos Received mostram por onde o e-mail passou de verdade.",
+"Phishing | Ver o certificado HTTPS do site exemplo.com.br | openssl s_client -connect exemplo.com.br:443 | O cadeado não garante que o site é honesto: golpistas também usam HTTPS. Confira o endereço.",
+"Phishing | Gerar o hash do anexo boleto.pdf para consultar no VirusTotal | sha256sum boleto.pdf | Boleto ou nota fiscal que você não esperava é a isca de phishing mais comum no Brasil.",
+"Phishing | Escanear o anexo fatura.zip com o antivírus | clamscan fatura.zip | Não abra anexo .zip, .exe ou .js de remetente desconhecido, mesmo que pareça urgente.",
+"Phishing | Bloquear o site golpe-pix.com neste computador | echo 0.0.0.0 golpe-pix.com | sudo tee -a /etc/hosts | Pix com urgência, prêmio ou cobrança inesperada: desconfie e confirme por outro canal.",
+"Phishing | Consultar no Windows o domínio suspeito login-banco.net | nslookup login-banco.net | Banco não pede senha, token ou código por e-mail, SMS ou WhatsApp.",
+"Phishing | Ver a data de criação do domínio promo-loja-oficial.com | whois promo-loja-oficial.com | grep -i creation | Loja com preço bom demais e site criado ontem: grandes chances de ser golpe."
 ].join("\n");
 
 function parseBank(text) {
@@ -393,20 +435,24 @@ function progressOf(target, typed) {
 }
 
 /* ------------------------- configuração ------------------------- */
-const cfg = Object.assign({ na: "Equipe A", nb: "Equipe B", rounds: 12, time: 30, show: true, auto: true, bank: DEFAULT_BANK }, store.get("cfg", {}));
+const cfg = Object.assign({ na: "Equipe A", nb: "Equipe B", rounds: 12, time: 30, show: true, auto: true, gameMode: "duelo", raceMin: 5, bank: DEFAULT_BANK }, store.get("cfg", {}));
+// sem edição do professor, sempre usa o banco padrão mais recente
+if (!cfg.bankCustom) cfg.bank = DEFAULT_BANK;
 function saveCfg() { store.set("cfg", cfg); }
 
 /* ------------------------- motor do jogo (painel) ------------------------- */
 /* fases: lobby → countdown → play → reveal → … → end
    modo local: countdown/play acontecem por equipe (turn A, depois B) com "ready" entre elas */
 const G = {
-  mode: "live", gid: Math.random().toString(36).slice(2, 10),
+  mode: "live", kind: "duel", gid: Math.random().toString(36).slice(2, 10),
   phase: "lobby", round: 0, total: 0, list: [], ch: null,
   scores: { A: 0, B: 0 }, subs: { A: null, B: null }, prog: { A: 0, B: 0 },
   phaseEnd: 0, deadline: 0, playStart: 0, turn: null, result: null, history: [], firstAt: 0
 };
 
 function startGame() {
+  if (cfg.gameMode === "corrida") { startRace(); return; }
+  G.kind = "duel";
   const bank = parseBank(cfg.bank);
   if (!bank.length) return;
   G.list = shuffle(bank.slice()).slice(0, Math.max(1, Math.min(cfg.rounds, bank.length)));
@@ -456,9 +502,10 @@ function skipRound() {
   G.history.push({ round: G.round, ch: G.ch, ...G.result });
   nextRound();
 }
-function stopGame() { if (G.phase === "lobby") return; G.phase = "end"; broadcast(); }
+function stopGame() { if (G.phase === "lobby") return; if (G.kind === "race") { raceFinish("encerrada"); return; } G.phase = "end"; broadcast(); }
 
 function tick() {
+  if (G.kind === "race") { raceTick(); return; }
   const t = now();
   if (G.phase === "countdown" && t >= G.phaseEnd) beginPlay();
   else if (G.phase === "play" && t >= G.deadline) {
@@ -469,6 +516,7 @@ function tick() {
 
 /* estado público enviado às equipes */
 function pub() {
+  if (G.kind === "race") return racePub();
   return {
     v: 1, gid: G.gid, phase: G.phase, round: G.round, total: G.total,
     ch: (G.phase === "play" || G.phase === "reveal") && G.ch ? G.ch : null,
@@ -532,6 +580,8 @@ function teamName(t, names) { return (names || { A: cfg.na, B: cfg.nb })[t] || (
 
 function renderPanel() {
   if (view !== "panel" && view !== "local") return;
+  if (!(G.kind === "race" && G.mode === "local" && G.phase === "race")) $("l-extra").replaceChildren();
+  if (G.kind === "race" && G.phase !== "lobby") { renderRacePanel(); return; }
   const lobby = G.phase === "lobby";
   $("p-lobby").hidden = !lobby;
   $("p-arena").hidden = lobby || G.phase === "end";
@@ -711,6 +761,15 @@ function renderFinal() {
 function fillCfg() {
   $("c-na").value = cfg.na; $("c-nb").value = cfg.nb; $("c-rounds").value = cfg.rounds; $("c-time").value = cfg.time;
   $("c-show").checked = cfg.show; $("c-auto").checked = cfg.auto; $("c-bank").value = cfg.bank; countBank();
+  $("c-mode").value = cfg.gameMode; $("c-racemin").value = cfg.raceMin; updateModeUI();
+}
+function updateModeUI() {
+  const race = $("c-mode").value === "corrida";
+  $("f-time").hidden = race; $("f-auto").hidden = race; $("f-racemin").hidden = !race;
+  $("c-rounds-l").textContent = race ? "Missões na corrida (máx. 25)" : "Rodadas";
+  $("c-mode-desc").textContent = race
+    ? "Corrida: as duas equipes recebem a mesma lista e cada uma vai no seu ritmo. Vence quem completar a lista inteira primeiro. Se o tempo acabar, vence quem completou mais."
+    : "Duelo: uma missão por vez, igual para as duas equipes. Quem digitar primeiro leva 10 pontos e a outra ganha 5 se completar logo depois.";
 }
 function countBank() {
   const n = parseBank($("c-bank").value).length;
@@ -723,12 +782,15 @@ function readCfg() {
   cfg.rounds = Math.max(1, Math.min(60, parseInt($("c-rounds").value, 10) || 12));
   cfg.time = Math.max(5, Math.min(180, parseInt($("c-time").value, 10) || 30));
   cfg.show = $("c-show").checked; cfg.auto = $("c-auto").checked; cfg.bank = $("c-bank").value;
+  cfg.gameMode = $("c-mode").value === "corrida" ? "corrida" : "duelo";
+  cfg.raceMin = Math.max(1, Math.min(30, parseInt($("c-racemin").value, 10) || 5));
   saveCfg();
 }
-["c-na", "c-nb", "c-rounds", "c-time", "c-show", "c-auto"].forEach(id => $(id).addEventListener("change", () => { readCfg(); broadcast(); }));
+["c-na", "c-nb", "c-rounds", "c-time", "c-show", "c-auto", "c-mode", "c-racemin"].forEach(id => $(id).addEventListener("change", () => { readCfg(); broadcast(); }));
 $("c-bank").addEventListener("input", countBank);
-$("c-bank").addEventListener("change", readCfg);
-$("c-reset").addEventListener("click", () => { $("c-bank").value = DEFAULT_BANK; readCfg(); countBank(); });
+$("c-mode").addEventListener("change", updateModeUI);
+$("c-bank").addEventListener("change", () => { cfg.bankCustom = true; readCfg(); });
+$("c-reset").addEventListener("click", () => { $("c-bank").value = DEFAULT_BANK; cfg.bankCustom = false; readCfg(); countBank(); });
 $("c-start").addEventListener("click", () => { readCfg(); startGame(); });
 $("p-next").addEventListener("click", () => { if (G.phase === "reveal") nextRound(); });
 $("p-skip").addEventListener("click", skipRound);
@@ -748,6 +810,7 @@ function renderLocalTerm() {
   if (inp.disabled === on) { inp.disabled = !on; if (on) { inp.value = ""; inp.focus(); } }
 }
 $("l-input").addEventListener("input", e => {
+  if (G.kind === "race") { localRaceInput(e); return; }
   if (G.mode !== "local" || G.phase !== "play" || !G.ch) return;
   const v = e.target.value;
   G.prog[G.turn] = progressOf(G.ch.cmd, v);
@@ -756,7 +819,7 @@ $("l-input").addEventListener("input", e => {
   else renderPanel();
 });
 $("l-input").addEventListener("keydown", e => {
-  if (e.key === "Enter" && G.mode === "local" && G.phase === "play") { e.preventDefault(); flashBad(e.target); }
+  if (e.key === "Enter" && G.mode === "local" && (G.phase === "play" || G.phase === "race")) { e.preventDefault(); flashBad(e.target); }
 });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && view === "local" && G.phase === "ready" && document.activeElement.tagName !== "TEXTAREA") { e.preventDefault(); localGo(); }
@@ -779,6 +842,17 @@ function bindPanelRoom() {
       peerList = ch.peers.slice();
       if (ch.joined.length && G.mode === "live" && view === "panel") broadcast();
       if (G.mode !== "live" || view !== "panel") return;
+      if (G.kind === "race") {
+        const best = {};
+        for (const p of ch.peers) {
+          const s = p.presence || {};
+          if (s.role !== "team" || s.gid !== G.gid || s.race !== R.raceId) continue;
+          const t = s.team === "B" ? "B" : "A", n = Array.isArray(s.doneIdx) ? s.doneIdx.length : 0;
+          if (!best[t] || n > best[t].n) best[t] = { n, s };
+        }
+        for (const t in best) raceTeamUpdate(t, best[t].s);
+        renderPanel(); return;
+      }
       for (const p of ch.peers) {
         const s = p.presence || {};
         if (s.role !== "team" || s.gid !== G.gid || s.round !== G.round) continue;
@@ -824,6 +898,7 @@ function bindTeamRoom() {
   });
 }
 function onTeamState(s) {
+  if (s.kind === "race") { T.key = ""; onTeamRace(s); return; }
   const key = s.gid + ":" + s.round + ":" + s.phase;
   const prev = T.st; T.st = s;
   T.deadlineLocal = now() + (s.remaining || 0);
@@ -841,6 +916,8 @@ function onTeamState(s) {
 }
 function renderTeam() {
   if (view !== "team") return;
+  if (!teamRaceActive()) $("e-extra").replaceChildren();
+  if (T.st && T.st.kind === "race" && T.st.phase !== "lobby") { renderTeamRace(); return; }
   const s = T.st, t = T.team;
   const head = $("e-head"); head.className = "team-head " + t;
   const names = s ? s.names : { A: "Equipe A", B: "Equipe B" };
@@ -870,6 +947,7 @@ function renderTeam() {
   }
 }
 $("e-input").addEventListener("input", e => {
+  if (T.st && T.st.kind === "race") { teamRaceInput(e); return; }
   const s = T.st; if (!s || s.phase !== "play" || !s.ch || T.done) return;
   const v = e.target.value;
   e.target.classList.remove("bad");
@@ -886,6 +964,349 @@ $("e-input").addEventListener("input", e => {
 });
 $("e-input").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); flashBad(e.target); } });
 
+/* ------------------------- modo corrida ------------------------- */
+/* Todas as equipes recebem a mesma lista. Cada uma vai no seu ritmo;
+   vence quem completar a lista inteira primeiro. */
+const R = { list: [], raceId: "", start: 0, deadline: 0, teams: { A: null, B: null }, winner: null, endReason: "", turn: null, local: null };
+const newTeamRace = () => ({ done: 0, doneIdx: [], prog: 0, cur: null, lastMs: null, finMs: null });
+function fmtClock(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function fmtLong(ms) { const t = Math.max(0, ms) / 1000, m = Math.floor(t / 60), s = t - m * 60; return (m ? m + " min " : "") + s.toFixed(1).replace(".", ",") + " s"; }
+
+function startRace() {
+  const bank = parseBank(cfg.bank);
+  if (!bank.length) return;
+  R.list = shuffle(bank.slice()).slice(0, Math.max(1, Math.min(cfg.rounds, bank.length, 25)));
+  G.kind = "race"; G.total = R.list.length; R.raceId = Math.random().toString(36).slice(2, 8);
+  R.teams = { A: newTeamRace(), B: newTeamRace() }; R.winner = null; R.endReason = ""; R.local = null;
+  if (G.mode === "local") { R.turn = "A"; G.turn = "A"; G.phase = "ready"; }
+  else { R.turn = null; G.phase = "countdown"; G.phaseEnd = now() + 3000; }
+  beep(520, .1); broadcast();
+}
+function raceBegin() {
+  G.phase = "race"; R.start = now(); R.deadline = now() + cfg.raceMin * 60000;
+  if (G.mode === "local") { R.local = { queue: R.list.map((_, i) => i), lastTip: null }; R.teams[R.turn].cur = 0; }
+  beep(990, .15); broadcast();
+}
+function raceTick() {
+  const t = now();
+  if (G.phase === "countdown" && t >= G.phaseEnd) raceBegin();
+  else if (G.phase === "race" && t >= R.deadline) { if (G.mode === "local") raceEndTurn(); else raceFinish("tempo"); }
+  renderPanel();
+}
+function raceRank() {
+  const s = R.teams;
+  return ["A", "B"].sort((x, y) => {
+    const a = s[x], b = s[y];
+    if (a.finMs != null && b.finMs != null) return a.finMs - b.finMs;
+    if (a.finMs != null) return -1;
+    if (b.finMs != null) return 1;
+    if (b.done !== a.done) return b.done - a.done;
+    return (a.lastMs ?? Infinity) - (b.lastMs ?? Infinity);
+  });
+}
+function raceFinish(reason) {
+  if (G.phase === "end") return;
+  const [w, l] = raceRank(), a = R.teams[w], b = R.teams[l];
+  const tie = a.finMs == null && b.finMs == null && a.done === b.done && (a.lastMs ?? -1) === (b.lastMs ?? -1);
+  R.winner = tie ? null : w; R.endReason = reason;
+  G.phase = "end"; beep(880, .4, "triangle", .08); broadcast();
+}
+function raceEndTurn() {
+  if (R.turn === "A") { R.turn = "B"; G.turn = "B"; G.phase = "ready"; R.local = null; broadcast(); }
+  else raceFinish("fim");
+}
+function raceTeamUpdate(t, s) {
+  const tr = R.teams[t], n = R.list.length;
+  if (!tr || G.phase !== "race") return;
+  const idx = Array.isArray(s.doneIdx) ? s.doneIdx.filter(i => Number.isInteger(i) && i >= 0 && i < n) : [];
+  tr.doneIdx = [...new Set(idx)]; tr.done = tr.doneIdx.length;
+  tr.prog = typeof s.prog === "number" ? Math.max(0, Math.min(1, s.prog)) : 0;
+  tr.cur = Number.isInteger(s.cur) ? s.cur : null;
+  if (typeof s.lastMs === "number") tr.lastMs = s.lastMs;
+  if (tr.done === n && typeof s.finMs === "number" && tr.finMs == null) {
+    tr.finMs = s.finMs; beep(t === "A" ? 700 : 820, .3, "triangle", .08);
+    raceFinish("chegada");
+  }
+}
+function racePub() {
+  const T2 = {};
+  for (const t of ["A", "B"]) { const x = R.teams[t] || newTeamRace(); T2[t] = { done: x.done, finMs: x.finMs, lastMs: x.lastMs }; }
+  return {
+    v: 1, gid: G.gid, kind: "race", phase: G.phase, raceId: R.raceId, total: R.list.length,
+    list: G.phase === "race" ? R.list : null,
+    show: !!cfg.show, names: { A: cfg.na, B: cfg.nb }, scores: { A: T2.A.done, B: T2.B.done },
+    remaining: G.phase === "race" ? Math.max(0, R.deadline - now()) : G.phase === "countdown" ? Math.max(0, G.phaseEnd - now()) : 0,
+    time: cfg.raceMin * 60, teams: T2, winner: R.winner, reason: R.endReason
+  };
+}
+
+/* barra de tempo + relógio */
+function updTimer(box, remaining, totalMs) {
+  const tm = box.querySelector(".timer");
+  if (tm) {
+    tm.firstChild.style.width = (Math.max(0, Math.min(1, remaining / totalMs)) * 100).toFixed(1) + "%";
+    tm.classList.toggle("low", remaining < 15000);
+  }
+  const tl = box.querySelector(".tleft"); if (tl) tl.textContent = fmtClock(remaining);
+  const cd = box.querySelector(".big-count"); if (cd) cd.textContent = Math.max(1, Math.ceil(remaining / 1000));
+}
+function countdownBox(box, title) {
+  if (box.dataset.key === "cd") return;
+  box.dataset.key = "cd";
+  box.replaceChildren(el("div", "meta"), el("div", "status-line", title), el("div", "big-count", "3"));
+  box.firstChild.append(el("span", "cat", "Corrida"));
+}
+
+/* tela de quem está correndo (equipe ou modo 1 computador) */
+function renderRunner(box, o) {
+  const cur = o.queue[0];
+  const key = ["run", cur, o.doneIdx.length, o.show, o.who || ""].join("|");
+  if (box.dataset.key !== key) {
+    box.dataset.key = key; box.replaceChildren();
+    const side = o.extraBox || box;
+    if (o.extraBox) o.extraBox.replaceChildren();
+    const ch = o.list[cur];
+    const meta = el("div", "meta");
+    meta.append(el("span", "cat", ch ? ch.cat : "Corrida"), el("span", "label tab", `Missão ${Math.min(o.doneIdx.length + 1, o.list.length)} de ${o.list.length}`), el("span", "label tab tleft", ""));
+    box.append(meta);
+    if (ch) {
+      box.append(el("div", "mission", ch.mission));
+      box.append(o.show ? el("div", "cmd live-typing", ch.cmd) : el("div", "cmd hidden-cmd", "• • • modo desafio • • •"));
+    }
+    const tm = el("div", "timer"); tm.append(el("i")); box.append(tm);
+    const row = el("div", "race-actions");
+    if (ch && o.queue.length > 1) {
+      const sk = el("button", null, "Pular (vai para o fim da fila)");
+      sk.addEventListener("click", o.onSkip); row.append(sk);
+    }
+    if (o.who) row.append(el("span", "notice", o.who));
+    box.append(row);
+    if (o.lastTip && o.lastTip.tip) {
+      const tip = el("div", "tip");
+      tip.append(el("span", "label", "Dica da missão que vocês acabaram de completar"), el("p", null, o.lastTip.tip));
+      side.append(tip);
+    }
+    const ol = el("ol", "rlist"), doneSet = new Set(o.doneIdx);
+    o.list.forEach((m, i) => {
+      const st = doneSet.has(i) ? "done" : i === cur ? "cur" : "";
+      const li = el("li", st);
+      li.append(el("span", "mk", st === "done" ? "✔" : st === "cur" ? "▶" : "·"), el("span", null, `${m.cat} · ${m.mission}`));
+      ol.append(li);
+    });
+    side.append(ol);
+  }
+  updTimer(box, o.remaining, o.totalMs);
+  const cmd = box.querySelector(".cmd.live-typing");
+  if (cmd && o.list[cur] && o.typed != null) paintTyping(cmd, o.list[cur].cmd, o.typed);
+}
+
+/* painel na corrida */
+function renderRacePanel() {
+  $("p-lobby").hidden = true;
+  $("p-arena").hidden = G.phase === "end";
+  $("p-final").hidden = G.phase !== "end";
+  $("p-next").hidden = true; $("p-skip").hidden = true; $("p-stop").hidden = G.phase === "end";
+  $("p-round").textContent = G.phase === "end" ? "" : `Corrida · ${R.list.length} missões`;
+  const term = $("l-term"), inp = $("l-input");
+  const typing = G.mode === "local" && G.phase === "race";
+  term.hidden = !(G.mode === "local" && (G.phase === "race" || G.phase === "countdown"));
+  term.className = "term " + (R.turn || "");
+  $("l-term-label").textContent = R.turn ? `Terminal · vez da ${teamName(R.turn)}` : "";
+  if (inp.disabled === typing) { inp.disabled = !typing; if (typing) { inp.value = ""; inp.focus(); } }
+  if (G.phase === "end") { renderRaceFinal(); return; }
+
+  const N = R.list.length;
+  for (const t of ["A", "B"]) {
+    const card = $("t" + t), tr = R.teams[t];
+    card.querySelector(".tname").textContent = teamName(t);
+    const sc = card.querySelector(".score"); sc.textContent = `${tr.done}/${N}`; sc.classList.add("frac");
+    const other = R.teams[t === "A" ? "B" : "A"];
+    card.querySelector(".lead").hidden = G.mode === "local" || !(tr.done > other.done);
+    card.querySelector(".bar > i").style.width = Math.round(Math.min(1, (tr.done + tr.prog) / N) * 100) + "%";
+    const chip = card.querySelector(".chip");
+    let txt = "aguardando", cls = "chip";
+    if (tr.finMs != null) { txt = "chegou em " + fmtLong(tr.finMs); cls += " ok"; }
+    else if (G.phase === "race" && (G.mode === "live" || R.turn === t)) {
+      const m = tr.cur != null ? R.list[tr.cur] : null;
+      txt = m ? `missão ${tr.done + 1}: ${m.cat}` : "correndo"; cls += " live";
+    } else if (G.mode === "local" && tr.lastMs != null) txt = `parou em ${tr.done}/${N}`;
+    else if (G.mode === "local" && R.turn === t) { txt = "é a vez"; cls += " live"; }
+    chip.className = cls; chip.textContent = txt;
+    const st = card.querySelector(".stations");
+    if (G.mode === "live") {
+      const n = peerList.filter(p => p.presence && p.presence.role === "team" && p.presence.team === t).length;
+      st.textContent = n ? `${n} computador${n > 1 ? "es" : ""} conectado${n > 1 ? "s" : ""}` : "nenhum computador conectado";
+    } else st.textContent = "";
+  }
+
+  const box = $("p-stage");
+  if (G.phase === "ready") {
+    if (box.dataset.key !== "ready" + R.turn) {
+      box.dataset.key = "ready" + R.turn; box.replaceChildren();
+      const meta = el("div", "meta"); meta.append(el("span", "cat", "Corrida"), el("span", "label", `${N} missões · ${cfg.raceMin} min`));
+      const h = el("div", "status-line", `Vez da ${teamName(R.turn)}`); h.style.color = R.turn === "A" ? "var(--a)" : "var(--b)";
+      const b = el("button", "primary", "Começar a corrida"); b.addEventListener("click", localGo);
+      box.append(meta, h, el("p", "notice", "A equipe faz a lista inteira, na ordem que aparece. Se travar, pode pular a missão: ela vai para o fim da fila. Vence quem completar tudo no menor tempo."), b);
+    }
+    return;
+  }
+  if (G.phase === "countdown") { countdownBox(box, `Corrida de ${N} missões. Prepare os dedos…`); updTimer(box, G.phaseEnd - now(), 3000); return; }
+  if (G.mode === "local" && R.local) {
+    const tr = R.teams[R.turn];
+    renderRunner(box, {
+      list: R.list, queue: R.local.queue, doneIdx: tr.doneIdx, show: cfg.show, typed: inp.value,
+      remaining: R.deadline - now(), totalMs: cfg.raceMin * 60000, lastTip: R.local.lastTip,
+      who: `${teamName(R.turn)} correndo`, onSkip: () => localRaceSkip(), extraBox: $("l-extra")
+    });
+    return;
+  }
+  // painel ao vivo: quadro de missões × equipes
+  const key = "board|" + ["A", "B"].map(t => R.teams[t].doneIdx.join(",") + ":" + R.teams[t].cur).join("|");
+  if (box.dataset.key !== key) {
+    box.dataset.key = key; box.replaceChildren();
+    const meta = el("div", "meta"); meta.append(el("span", "cat", "Corrida"), el("span", "label tab tleft", ""));
+    box.append(meta, el("div", "mission", `Quem completar as ${N} missões primeiro vence`));
+    const tm = el("div", "timer"); tm.append(el("i")); box.append(tm);
+    const wrap = el("div", "table-wrap"), tb = el("table", "rtable");
+    const head = el("tr"); ["#", "Missão", teamName("A"), teamName("B")].forEach((h, i) => { const th = el("th", i > 1 ? "ck" : null, h); head.append(th); });
+    tb.append(head);
+    const dA = new Set(R.teams.A.doneIdx), dB = new Set(R.teams.B.doneIdx);
+    R.list.forEach((m, i) => {
+      const tr = el("tr");
+      tr.append(el("td", "tab", i + 1), el("td", "mm", `${m.cat} · ${m.mission}`));
+      for (const [t, d] of [["A", dA], ["B", dB]]) tr.append(el("td", "ck " + t, d.has(i) ? "✔" : R.teams[t].cur === i ? "▶" : ""));
+      tb.append(tr);
+    });
+    wrap.append(tb); box.append(wrap);
+  }
+  updTimer(box, R.deadline - now(), cfg.raceMin * 60000);
+}
+
+function renderRaceFinal() {
+  const box = $("p-final");
+  const key = "race" + G.gid + R.raceId;
+  if (box.dataset.done === key) return;
+  box.dataset.done = key; box.replaceChildren();
+  const N = R.list.length, w = R.winner;
+  box.append(el("span", "label", R.endReason === "tempo" ? "Fim da corrida · tempo esgotado" : "Fim da corrida"));
+  const champ = el("div", "champ", w ? `${teamName(w)} venceu a corrida!` : "Empate!");
+  if (w) champ.style.color = w === "A" ? "var(--a)" : "var(--b)";
+  box.append(champ);
+  const rows = el("div", "reveal"), rr = el("div", "rows");
+  rr.style.minWidth = "min(100%, 420px)";
+  for (const t of raceRank()) {
+    const x = R.teams[t], r = el("div", "row " + t);
+    r.append(el("span", null, teamName(t)), el("span", "tab", x.finMs != null ? `${N}/${N} em ${fmtLong(x.finMs)}` : `${x.done}/${N} missões`));
+    rr.append(r);
+  }
+  rows.append(rr); box.append(rows);
+  const wrap = el("div", "table-wrap"), tb = el("table", "rtable");
+  const head = el("tr"); ["#", "Missão", "Comando", teamName("A"), teamName("B")].forEach((h, i) => head.append(el("th", i > 2 ? "ck" : null, h)));
+  tb.append(head);
+  const dA = new Set(R.teams.A.doneIdx), dB = new Set(R.teams.B.doneIdx);
+  R.list.forEach((m, i) => {
+    const tr = el("tr");
+    tr.append(el("td", "tab", i + 1), el("td", "mm", `${m.cat} · ${m.mission}`), el("td", "cmdcell", m.cmd), el("td", "ck A", dA.has(i) ? "✔" : "—"), el("td", "ck B", dB.has(i) ? "✔" : "—"));
+    tb.append(tr);
+  });
+  wrap.append(tb); box.append(wrap);
+  const again = el("button", "primary", "Nova partida");
+  again.addEventListener("click", () => { G.kind = "duel"; G.phase = "lobby"; G.gid = Math.random().toString(36).slice(2, 10); fillCfg(); broadcast(); });
+  box.append(again);
+}
+
+/* modo 1 computador: digitação da corrida */
+function localRaceInput(e) {
+  if (G.phase !== "race" || !R.local || !R.local.queue.length) return;
+  const q = R.local.queue, tr = R.teams[R.turn], ch = R.list[q[0]], v = e.target.value;
+  e.target.classList.remove("bad");
+  if (norm(v) === ch.cmd) {
+    const ms = now() - R.start;
+    tr.doneIdx.push(q.shift()); tr.done = tr.doneIdx.length; tr.lastMs = ms; tr.prog = 0; R.local.lastTip = ch;
+    e.target.value = ""; beep(760, .1, "triangle", .06);
+    if (!q.length) { tr.finMs = ms; raceEndTurn(); return; }
+  } else tr.prog = progressOf(ch.cmd, v);
+  tr.cur = q[0];
+  renderPanel();
+}
+function localRaceSkip() {
+  if (!R.local || R.local.queue.length < 2) return;
+  R.local.queue.push(R.local.queue.shift()); R.teams[R.turn].cur = R.local.queue[0]; R.teams[R.turn].prog = 0;
+  $("l-input").value = ""; $("l-input").focus(); renderPanel();
+}
+
+/* equipe: corrida */
+const TR = { key: "", queue: [], doneIdx: [], start: 0, lastMs: null, finMs: null, lastTip: null };
+function onTeamRace(s) {
+  const prev = T.st; T.st = s;
+  T.deadlineLocal = now() + (s.remaining || 0);
+  const key = s.gid + ":" + s.raceId;
+  if (s.phase === "race" && Array.isArray(s.list) && TR.key !== key) {
+    TR.key = key; TR.queue = s.list.map((_, i) => i); TR.doneIdx = []; TR.start = now();
+    TR.lastMs = null; TR.finMs = null; TR.lastTip = null;
+    const inp = $("e-input"); inp.value = ""; inp.classList.remove("good", "bad");
+    teamRacePresence(0); beep(990, .15);
+  }
+  if (s.phase === "end" && prev && prev.phase !== "end" && s.winner === T.team) beep(1100, .3, "triangle", .08);
+  renderTeam();
+}
+function teamRacePresence(prog) {
+  const s = T.st; if (!room || !s) return;
+  room.presence({ gid: s.gid, race: s.raceId, doneIdx: TR.doneIdx.slice(), cur: TR.queue.length ? TR.queue[0] : null, prog: Math.round(prog * 100) / 100, lastMs: TR.lastMs, finMs: TR.finMs }).catch(() => {});
+}
+function teamRaceActive() { const s = T.st; return s && s.phase === "race" && TR.key === s.gid + ":" + s.raceId && TR.queue.length > 0; }
+function teamRaceInput(e) {
+  if (!teamRaceActive()) return;
+  const s = T.st, ch = s.list[TR.queue[0]], v = e.target.value;
+  e.target.classList.remove("bad");
+  if (norm(v) === ch.cmd) {
+    const ms = Math.round(now() - TR.start);
+    TR.doneIdx.push(TR.queue.shift()); TR.lastMs = ms; TR.lastTip = ch; e.target.value = "";
+    if (!TR.queue.length) TR.finMs = ms;
+    beep(760, .1, "triangle", .06); teamRacePresence(0);
+  } else teamRacePresence(progressOf(ch.cmd, v));
+  renderTeam();
+}
+function teamRaceSkip() {
+  if (!teamRaceActive() || TR.queue.length < 2) return;
+  TR.queue.push(TR.queue.shift()); $("e-input").value = ""; $("e-input").focus();
+  teamRacePresence(0); renderTeam();
+}
+function renderTeamRace() {
+  const s = T.st, t = T.team, names = s.names, N = s.total;
+  $("e-head").className = "team-head " + t;
+  $("e-name").textContent = names[t];
+  const mine = TR.key === s.gid + ":" + s.raceId ? TR.doneIdx.length : s.teams[t].done;
+  const cnt = x => (x === t ? mine : s.teams[x].done);
+  $("e-sa").textContent = `${names.A} ${cnt("A")}/${N}`;
+  $("e-sb").textContent = `${names.B} ${cnt("B")}/${N}`;
+  $("e-term").className = "term " + t;
+  const inp = $("e-input"), active = teamRaceActive();
+  if (inp.disabled === active) { inp.disabled = !active; if (active) inp.focus(); }
+  const box = $("e-stage");
+  if (s.phase === "countdown") { countdownBox(box, `Corrida de ${N} missões. Prepare os dedos…`); updTimer(box, T.deadlineLocal - now(), 3000); return; }
+  if (s.phase === "end") {
+    const key = "rend" + s.raceId + s.winner;
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    const w = s.winner;
+    const msg = w ? (w === t ? "Vocês venceram a corrida!" : `${names[w]} venceu a corrida.`) : "Empate!";
+    const tt = s.teams[t];
+    box.replaceChildren(el("span", "label", "Fim da corrida"), el("div", "mission", msg),
+      el("p", "notice", tt.finMs != null ? `Vocês completaram as ${N} missões em ${fmtLong(tt.finMs)}.` : `Vocês completaram ${cnt(t)} de ${N} missões.`));
+    return;
+  }
+  if (active) {
+    renderRunner(box, {
+      list: s.list, queue: TR.queue, doneIdx: TR.doneIdx, show: s.show, typed: inp.value,
+      remaining: T.deadlineLocal - now(), totalMs: s.time * 1000, lastTip: TR.lastTip, who: "", onSkip: teamRaceSkip, extraBox: $("e-extra")
+    });
+  } else if (TR.finMs != null) {
+    box.dataset.key = "fin";
+    box.replaceChildren(el("div", "status-line", `Lista completa em ${fmtLong(TR.finMs)}!`), el("p", "notice", "Aguardando o painel…"));
+  }
+}
+
 /* ------------------------- rotas ------------------------- */
 let view = "home";
 function route() {
@@ -893,7 +1314,7 @@ function route() {
   ["v-home", "v-panel", "v-team"].forEach(id => $(id).hidden = true);
   if (h === "painel" || h === "local") {
     const mode = h === "local" ? "local" : "live";
-    if (G.mode !== mode || view !== h) { G.mode = mode; if (G.phase !== "lobby") { G.phase = "lobby"; } }
+    if (G.mode !== mode || view !== h) { G.mode = mode; if (G.phase !== "lobby") { G.phase = "lobby"; G.kind = "duel"; } }
     view = h === "local" ? "local" : "panel";
     $("v-panel").hidden = false;
     $("p-mode").textContent = mode === "local" ? "Modo 1 computador" : "Painel central";
@@ -913,7 +1334,7 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 route();
-setInterval(() => { if (view === "panel" || view === "local") tick(); else if (view === "team" && T.st && T.st.phase === "play") renderTeam(); }, 100);
+setInterval(() => { if (view === "panel" || view === "local") tick(); else if (view === "team" && T.st && ["play", "race", "countdown"].includes(T.st.phase)) renderTeam(); }, 100);
 })();
 </script>
 
