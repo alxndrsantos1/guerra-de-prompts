@@ -322,6 +322,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .conn, #p-round { white-space: nowrap; line-height: 1.4; }
 .team.A .score { color: var(--a); } .team.B .score { color: var(--b); }
 
+.team .pilot { font-family: var(--mono); font-weight: 700; font-size: clamp(18px, 2vw, 28px); line-height: 1.2; overflow-wrap: anywhere; text-shadow: 0 0 12px currentColor; }
+.team .pilot::before { content: "▶ "; font-size: .8em; }
+.team.A .pilot { color: var(--a); } .team.B .pilot { color: var(--b); }
+.team .pilot.none { color: var(--muted); text-shadow: none; font-weight: 500; font-size: 15px; }
+.team .pilot:empty { display: none; }
+body.telao .team .pilot { font-size: clamp(24px, 2.6vw, 44px); }
+body.telao .team .pilot.none { font-size: 18px; }
 /* cabo de guerra */
 .tug { position: relative; height: 16px; display: grid; grid-template-columns: var(--pa, 50%) 1fr; border-radius: 3px; transition: grid-template-columns .6s cubic-bezier(.3,.9,.3,1.1); }
 .tug .ra { background: var(--a); border-radius: 3px 0 0 3px; box-shadow: 0 0 14px rgba(255,159,28,.5); }
@@ -457,9 +464,9 @@ body.telao .mail { font-size: clamp(18px, 1.9vw, 30px); }
       <!-- arena -->
       <div class="tug" id="p-tug" hidden aria-hidden="true"><i class="ra"></i><i class="rb"></i><b class="knot"></b></div>
       <div class="arena" id="p-arena" hidden>
-        <div class="team A" id="tA"><span class="lead" hidden>NA FRENTE</span><span class="tname"></span><span class="score">0</span><div class="bar"><i></i></div><span class="chip">aguardando</span><span class="stations"></span></div>
+        <div class="team A" id="tA"><span class="lead" hidden>NA FRENTE</span><span class="tname"></span><span class="pilot"></span><span class="score">0</span><div class="bar"><i></i></div><span class="chip">aguardando</span><span class="stations"></span></div>
         <div class="stage" id="p-stage"></div>
-        <div class="team B" id="tB"><span class="lead" hidden>NA FRENTE</span><span class="tname"></span><span class="score">0</span><div class="bar"><i></i></div><span class="chip">aguardando</span><span class="stations"></span></div>
+        <div class="team B" id="tB"><span class="lead" hidden>NA FRENTE</span><span class="tname"></span><span class="pilot"></span><span class="score">0</span><div class="bar"><i></i></div><span class="chip">aguardando</span><span class="stations"></span></div>
       </div>
 
       <!-- terminal do modo local -->
@@ -982,10 +989,7 @@ function renderPanel() {
     else if (G.phase === "reveal") { txt = G.kind === "quiz" ? "não respondeu" : "não completou"; }
     else if (G.mode === "local" && G.turn === t && G.phase === "ready") { txt = "é a vez"; cls += " live"; }
     chip.className = cls; chip.textContent = txt;
-    const st = card.querySelector(".stations");
-    if (G.mode === "live") {
-      st.textContent = stationsText(t);
-    } else st.textContent = G.localWho[t] ? "Digitando: " + G.localWho[t] : "";
+    setPilot(card, t);
   }
   setFront(G.scores.A, G.scores.B);
   renderStage($("p-stage"), stageModel(), G.mode === "local" ? $("l-input").value : null);
@@ -1213,6 +1217,24 @@ function renderChamp() {
   box.append(clr);
 }
 
+function pilotNames(t) {
+  if (G.mode !== "live") {
+    const n = G.localWho[t] || (G.kind === "race" && R.teams && R.teams[t] && R.teams[t].who) || "";
+    return n ? [n] : [];
+  }
+  return peerList.filter(p => p.presence && p.presence.role === "team" && p.presence.team === t).map(p => cleanName(p.presence.player)).filter(Boolean);
+}
+function setPilot(card, t) {
+  const pl = card.querySelector(".pilot"), names = pilotNames(t);
+  pl.classList.toggle("none", !names.length);
+  pl.textContent = names.length ? names.join(" · ") : G.mode === "live" ? "jogador sem nome" : "";
+  pl.title = names.length ? "No teclado agora" : "";
+  const st = card.querySelector(".stations");
+  if (G.mode === "live") {
+    const n = peerList.filter(p => p.presence && p.presence.role === "team" && p.presence.team === t).length;
+    st.textContent = !n ? "nenhum computador conectado" : (n === 1 ? "1 computador conectado" : n + " computadores conectados") + (names.length ? "" : " · digitem o nome na tela da equipe");
+  } else st.textContent = "";
+}
 function stationsText(t) {
   const ps = peerList.filter(p => p.presence && p.presence.role === "team" && p.presence.team === t);
   if (!ps.length) return "nenhum computador conectado";
@@ -1829,10 +1851,7 @@ function renderRacePanel() {
     } else if (G.mode === "local" && tr.lastMs != null) txt = `parou em ${tr.done}/${N}`;
     else if (G.mode === "local" && R.turn === t) { txt = "é a vez"; cls += " live"; }
     chip.className = cls; chip.textContent = txt;
-    const st = card.querySelector(".stations");
-    if (G.mode === "live") {
-      st.textContent = stationsText(t);
-    } else st.textContent = G.localWho[t] ? "Digitando: " + G.localWho[t] : "";
+    setPilot(card, t);
   }
 
   const box = $("p-stage");
