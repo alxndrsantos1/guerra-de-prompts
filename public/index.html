@@ -201,7 +201,7 @@ button.small { padding: 5px 10px; font-size: 13px; border-radius: 6px; }
 @keyframes pulse { 50% { opacity: .7; } }
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .opt { display: flex; gap: 14px; align-items: center; text-align: left; padding: 16px 18px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel-2); font-size: clamp(17px, 2vw, 24px); font-weight: 600; line-height: 1.3; min-width: 0; flex-wrap: wrap; }
-.opt > span:nth-child(2) { flex: 1 1 9em; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.opt > span:nth-child(2) { flex: 1 1 6em; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
 button.opt:hover:not(:disabled) { border-color: var(--fg); }
 .opt .n { flex: none; width: 1.8em; height: 1.8em; display: grid; place-items: center; border-radius: 50%; background: var(--fg); color: var(--bg); font-family: var(--display); }
 .opt.chosen { border-color: var(--fg); background: color-mix(in srgb, var(--fg) 12%, var(--panel-2)); }
@@ -321,6 +321,35 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .top .actions { align-items: center; }
 .conn, #p-round { white-space: nowrap; line-height: 1.4; }
 .team.A .score { color: var(--a); } .team.B .score { color: var(--b); }
+
+/* cabo de guerra */
+.tug { position: relative; height: 16px; display: grid; grid-template-columns: var(--pa, 50%) 1fr; border-radius: 3px; transition: grid-template-columns .6s cubic-bezier(.3,.9,.3,1.1); }
+.tug .ra { background: var(--a); border-radius: 3px 0 0 3px; box-shadow: 0 0 14px rgba(255,159,28,.5); }
+.tug .rb { background: var(--b); border-radius: 0 3px 3px 0; box-shadow: 0 0 14px rgba(34,216,255,.5); }
+.tug::before { content: ""; position: absolute; left: 50%; top: -6px; bottom: -6px; width: 2px; background: var(--g); transform: translateX(-1px); z-index: 1; box-shadow: 0 0 8px var(--g); }
+.tug .knot { position: absolute; top: 50%; left: var(--pa, 50%); width: 28px; height: 28px; border-radius: 50%; background: #000; border: 3px solid var(--g); box-shadow: 0 0 14px var(--g); transform: translate(-50%, -50%); transition: left .6s cubic-bezier(.3,.9,.3,1.1); z-index: 2; }
+body.telao .tug { height: 24px; } body.telao .tug .knot { width: 40px; height: 40px; }
+/* e-mail falso (caça ao phishing) */
+.mail { background: #000; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: clamp(15px, 1.6vw, 19px); }
+.mail .mh { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; padding: 12px 16px; background: var(--panel-2); border-bottom: 1px solid var(--line); }
+.mail .mh b { color: var(--muted); font-weight: 500; }
+.mail .mh span { overflow-wrap: anywhere; color: var(--fg); }
+.mail .mb { padding: 14px 16px; display: grid; gap: 12px; }
+.mail .mb p { margin: 0; }
+.mail .ml { justify-self: start; font-family: var(--mono); padding: 6px 12px; border-radius: 6px; border: 1px dashed var(--err); color: #ffb3c0; overflow-wrap: anywhere; }
+body.telao .mail { font-size: clamp(18px, 1.9vw, 30px); }
+/* tela de vitória */
+.hack { position: fixed; inset: 0; z-index: 100; background: #000; display: grid; place-items: center; cursor: pointer; animation: hackin .25s ease-out; }
+.hack.fade { opacity: 0; transition: opacity 1s; }
+.hack canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hack-msg { position: relative; text-align: center; padding: 28px 36px; background: rgba(0,0,0,.82); border: 2px solid var(--g); border-radius: 6px; box-shadow: 0 0 40px rgba(51,255,136,.35); max-width: min(92vw, 1100px); display: grid; gap: 10px; }
+.hack-k { font-family: var(--mono); color: var(--g); letter-spacing: .3em; font-size: clamp(14px, 2vw, 22px); text-shadow: 0 0 10px var(--g); }
+.hack-t { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 7vw, 96px); line-height: 1.02; text-shadow: 0 0 30px currentColor; overflow-wrap: anywhere; animation: glitch 1.2s steps(2) 3; }
+.hack-s { color: var(--fg); font-size: clamp(16px, 2.2vw, 28px); }
+.hack-x { color: var(--muted); font-size: 13px; margin-top: 6px; }
+@keyframes hackin { from { opacity: 0; } }
+@keyframes glitch { 0% { transform: translate(0); } 25% { transform: translate(-3px, 1px); text-shadow: 3px 0 var(--err), -3px 0 var(--b); } 50% { transform: translate(2px, -1px); } 75% { transform: translate(-1px, 2px); text-shadow: -2px 0 var(--err), 2px 0 var(--b); } 100% { transform: translate(0); } }
+@media (prefers-reduced-motion: reduce) { .tug, .tug .knot { transition: none; } .hack, .hack-t { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .hero h1::after, .brand h1::after { animation: none; } }
 </style>
 
@@ -331,7 +360,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
       <div class="hero">
         <span class="label">Culminância · Segurança da informação</span>
         <h1 style="font-size:clamp(38px,7vw,76px);line-height:1"><span style="color:var(--a)">Guerra</span> de <span style="color:var(--b)">Prompts</span></h1>
-        <p>Duas equipes, três modos de jogo. No <b>Duelo</b>, é uma missão por vez e quem digitar o comando primeiro leva os pontos. Na <b>Corrida</b>, as equipes recebem a mesma lista e vence quem completar tudo primeiro. No <b>Quiz</b>, é só escolher a alternativa certa.</p>
+        <p>Duas equipes, quatro modos de jogo. No <b>Duelo</b>, é uma missão por vez e quem digitar o comando primeiro leva os pontos. Na <b>Corrida</b>, as equipes recebem a mesma lista e vence quem completar tudo primeiro. No <b>Quiz</b>, é só escolher a alternativa certa. Na <b>Caça ao phishing</b>, aparece uma mensagem falsa e vence quem achar primeiro a pista do golpe.</p>
       </div>
       <div class="roles">
         <a class="role" href="#painel"><span class="label">Projetor</span><h3>Painel central</h3><p>Configura a partida, mostra as missões e o placar ao vivo das duas equipes.</p></a>
@@ -344,7 +373,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
         <ol>
           <li>Abra este mesmo endereço nos três computadores (projetor e um para cada equipe).</li>
           <li>No projetor, escolha <b>Painel central</b>. Em cada computador das equipes, escolha <b>Equipe A</b> ou <b>Equipe B</b>.</li>
-          <li>No painel, confira se as duas equipes aparecem como conectadas, escolha o modo (Duelo, Corrida ou Quiz), os temas e a dificuldade. Se quiser, mostre a <b>Explicação</b> antes e depois clique em <b>Iniciar guerra</b>.</li>
+          <li>No painel, confira se as duas equipes aparecem como conectadas, escolha o modo (Duelo, Corrida, Quiz ou Caça ao phishing), os temas e a dificuldade. Se quiser, mostre a <b>Explicação</b> antes e depois clique em <b>Iniciar guerra</b>.</li>
           <li>O comando aparece nas telas. Digitar o comando exato já marca o ponto. Colar texto é bloqueado.</li>
           <li>No projetor, use o botão <b>Modo telão</b> para deixar tudo grande e em tela cheia.</li>
         </ol>
@@ -379,7 +408,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
         <div class="card">
           <h2>Configurar a partida</h2>
           <div class="fields">
-            <label class="field" style="grid-column:1/-1"><span class="label">Modo de jogo</span><select id="c-mode"><option value="duelo">Duelo · missão por missão</option><option value="corrida">Corrida · lista de missões</option><option value="quiz">Quiz · perguntas de múltipla escolha</option></select></label>
+            <label class="field" style="grid-column:1/-1"><span class="label">Modo de jogo</span><select id="c-mode"><option value="duelo">Duelo · missão por missão</option><option value="corrida">Corrida · lista de missões</option><option value="quiz">Quiz · perguntas de múltipla escolha</option><option value="phishing">Caça ao phishing · ache a pista do golpe</option></select></label>
             <label class="field"><span class="label" style="color:var(--a)">Nome da Equipe A</span><input type="text" id="c-na" maxlength="24"></label>
             <label class="field"><span class="label" style="color:var(--b)">Nome da Equipe B</span><input type="text" id="c-nb" maxlength="24"></label>
           </div>
@@ -426,6 +455,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
       </div>
 
       <!-- arena -->
+      <div class="tug" id="p-tug" hidden aria-hidden="true"><i class="ra"></i><i class="rb"></i><b class="knot"></b></div>
       <div class="arena" id="p-arena" hidden>
         <div class="team A" id="tA"><span class="lead" hidden>NA FRENTE</span><span class="tname"></span><span class="score">0</span><div class="bar"><i></i></div><span class="chip">aguardando</span><span class="stations"></span></div>
         <div class="stage" id="p-stage"></div>
@@ -577,6 +607,27 @@ const DEFAULT_QUIZ = [
 "Privacidade | Qual destas fotos é mais arriscado postar? | Foto de um documento ou cartão de embarque | Foto do pôr do sol; Um meme engraçado; Uma opinião sobre um filme | Documentos e códigos de barras têm dados usados em golpes."
 ].join("\n");
 
+
+/* caça ao phishing: mensagens falsas; a resposta certa é a pista do golpe */
+const DEFAULT_PHISH = [
+  { cat: "Bancos e Pix", de: "Banco Seguro <atendimento@bancoseguro-online.xyz>", as: "URGENTE: sua conta será bloqueada hoje", tx: "Detectamos um acesso suspeito. Responda com a sua senha e o código do token em até 2 horas para evitar o bloqueio.", ln: "http://bancoseguro-online.xyz/confirmar", r: "Pedir a senha e o código do token", w: ["Usar o nome do banco", "Estar escrito em português", "Falar de acesso à conta"], tip: "Banco nunca pede senha, token ou código por e-mail, SMS ou WhatsApp." },
+  { cat: "Compras e entregas", de: "PayPal <servico@paypa1.com>", as: "Recibo do seu pagamento", tx: "Você enviou R$ 1.249,00 para Loja Tech. Não reconhece esta compra? Cancele agora pelo link abaixo.", ln: "https://paypa1.com/cancelar", r: "O endereço paypa1.com, com o número 1 no lugar do L", w: ["Mostrar o valor do pagamento", "Ter um assunto curto", "Citar o nome de uma loja"], tip: "Golpistas trocam letras parecidas: l e 1, o e 0, rn e m. Leia o endereço com calma." },
+  { cat: "Prêmios e jogos", de: "Promoção Oficial <premios@sorteio-celular.top>", as: "Parabéns! Você ganhou um celular novo", tx: "Você foi sorteado entre 1 milhão de clientes! Pague só R$ 19,90 de frete para receber o prêmio.", ln: "https://sorteio-celular.top/frete", r: "Ganhar um prêmio sem ter participado e ainda pagar frete", w: ["Usar a palavra Parabéns", "Falar de um celular", "Chegar por e-mail"], tip: "Se você não se inscreveu, não ganhou. Prêmio que cobra taxa é golpe." },
+  { cat: "Bancos e Pix", de: "WhatsApp · Mãe (número novo) +55 11 98888-0000", as: "Mensagem", tx: "Oi, filho! Troquei de número. Preciso pagar um boleto urgente, consegue fazer um Pix de R$ 800 para esta chave? Te devolvo amanhã.", ln: "Chave Pix: pagamentos.rapidos@email.com", r: "Número novo pedindo Pix com urgência", w: ["Chamar a pessoa de filho", "Falar de um boleto", "Ser uma mensagem curta"], tip: "Ligue para o número antigo ou faça uma pergunta que só a pessoa saberia antes de mandar dinheiro." },
+  { cat: "Compras e entregas", de: "Correios <rastreio@correios-entrega.info>", as: "Sua encomenda está retida", tx: "Sua encomenda aguarda a taxa de liberação de R$ 7,45. Pague em 24 horas ou ela será devolvida.", ln: "https://bit.ly/3xTaxa", r: "Endereço estranho e link encurtado para pagar uma taxa", w: ["Falar de uma encomenda", "Usar o nome Correios", "Estar escrito sem erros"], tip: "Taxas dos Correios só são pagas no site oficial correios.com.br. Desconfie de link encurtado." },
+  { cat: "Contas e senhas", de: "Netflix <conta@netflix-pagamentos.com.br.ru>", as: "Problema no seu pagamento", tx: "Não conseguimos cobrar a sua assinatura. Atualize os dados do cartão para não perder o acesso.", ln: "https://netflix-pagamentos.com.br.ru/cartao", r: "O endereço termina em .ru, não é o site da Netflix", w: ["Falar da assinatura", "Usar o nome Netflix", "Ser um e-mail curto"], tip: "O que vale é o final do endereço: em netflix-pagamentos.com.br.ru, o dono é o domínio .ru." },
+  { cat: "Contas e senhas", de: "Gov.br <naoresponda@govbr-beneficios.site>", as: "Valores a receber: R$ 2.340,00", tx: "Você tem valores esquecidos. Informe CPF, senha do gov.br e uma foto do documento para liberar o dinheiro.", ln: "https://govbr-beneficios.site/resgatar", r: "Pedir senha e foto do documento num site que não termina em .gov.br", w: ["Falar de valores a receber", "Usar a palavra Gov.br", "Mostrar um valor em reais"], tip: "Serviços do governo ficam em endereços terminados em .gov.br. Nunca envie senha ou documento por link." },
+  { cat: "Contas e senhas", de: "Mensagem direta de @insta.suporte.oficial_", as: "Aviso de violação", tx: "Sua conta será excluída por violar direitos autorais. Para recorrer, faça login no link abaixo em até 24 horas.", ln: "https://instagram-recurso.help/login", r: "Ameaçar excluir a conta e pedir login fora do instagram.com", w: ["Falar de direitos autorais", "Ser uma mensagem direta", "Ter um prazo em horas"], tip: "Redes sociais avisam sobre a conta dentro do próprio app, nunca por mensagem direta com link." },
+  { cat: "Prêmios e jogos", de: "RH Vagas <vagas.home.office@gmail.com>", as: "Vaga: ganhe R$ 500 por dia curtindo vídeos", tx: "Trabalhe de casa curtindo vídeos. Para ativar a sua conta, faça um depósito inicial de R$ 50.", ln: "https://wa.me/5511900000000", r: "Ganho fácil que exige pagar para começar", w: ["Ser um trabalho em casa", "Falar de vídeos", "Ter um link do WhatsApp"], tip: "Emprego de verdade não cobra para você começar a trabalhar." },
+  { cat: "Contas e senhas", de: "TI da Escola <ti-escola@outlook-verify.com>", as: "Sua caixa de e-mail está cheia (99%)", tx: "Clique abaixo e digite a sua senha para ganhar mais espaço. Se não fizer isso, você deixará de receber e-mails.", ln: "https://outlook-verify.com/espaco", r: "Pedir a senha num endereço que não é da escola", w: ["Falar de caixa cheia", "Mostrar uma porcentagem", "Ser assinado pela TI"], tip: "A equipe de TI nunca precisa da sua senha." },
+  { cat: "Bancos e Pix", de: "Papel preso no para-brisa do carro", as: "Multa de estacionamento", tx: "Você estacionou em local proibido. Pague R$ 95,00 com desconto lendo o QR Code abaixo em até 1 hora.", ln: "QR Code → pix-multas-rapidas.com", r: "QR Code que leva a um site estranho, com prazo de 1 hora", w: ["Falar de estacionamento", "Mostrar o valor da multa", "Estar escrito num papel"], tip: "Multa de verdade vem do Detran ou da prefeitura. Confira o endereço antes de pagar por QR Code." },
+  { cat: "Prêmios e jogos", de: "Eventos do Jogo <eventos@diamantes-gratis.net>", as: "Resgate 10.000 diamantes grátis", tx: "Evento por tempo limitado! Entre com o e-mail e a senha da sua conta Google para receber os diamantes.", ln: "https://diamantes-gratis.net/resgatar", r: "Pedir o login de outra conta em troca de itens grátis", w: ["Falar de um jogo", "Dizer que é um evento", "Usar números grandes"], tip: "Itens grátis em troca de login é o golpe mais comum com jogos. Ative a verificação em duas etapas." },
+  { cat: "Compras e entregas", de: "Financeiro <boleto@cobranca-empresa.com>", as: "Boleto em atraso, segue anexo", tx: "Segue em anexo o boleto vencido. Abra o arquivo para evitar que o seu nome seja negativado.", ln: "Anexo: boleto_atrasado.pdf.exe", r: "O anexo termina em .exe: é um programa disfarçado de PDF", w: ["Falar de um boleto", "Ter um anexo", "Vir do setor financeiro"], tip: "Arquivo .exe, .bat ou .scr disfarçado de PDF instala vírus. Deixe as extensões visíveis no computador." },
+  { cat: "Compras e entregas", de: "Mega Ofertas <ofertas@megaofertas-promo.shop>", as: "Videogame novo por R$ 999 só hoje", tx: "Últimas 3 unidades! Pagamento apenas por Pix para garantir o desconto.", ln: "http://megaofertas-promo.shop/oferta", r: "Preço bom demais, pressa e pagamento só por Pix", w: ["Vender um videogame", "Ser uma loja online", "Ter o preço no assunto"], tip: "Preço muito abaixo do normal, pressa e só Pix: é golpe. Pesquise a loja antes de comprar." }
+];
+function phishBank() {
+  return DEFAULT_PHISH.map(x => ({ cat: x.cat, q: "Qual detalhe entrega o golpe nesta mensagem?", mission: "Qual detalhe entrega o golpe nesta mensagem?", right: x.r, wrongs: x.w.slice(), tip: x.tip, email: { de: x.de, as: x.as, tx: x.tx, ln: x.ln } }));
+}
 function parseQuiz(text) {
   const out = [];
   for (const raw of String(text).split("\n")) {
@@ -611,6 +662,8 @@ function rulesSlide() {
   const m = cfg.gameMode;
   const p = m === "corrida"
     ? ["As duas equipes recebem a mesma lista de missões.", "Cada equipe vai no seu ritmo. Travou? Pule a missão: ela vai para o fim da fila.", `Vence quem completar a lista inteira primeiro. Tempo total: ${cfg.raceMin} min.`]
+    : m === "phishing"
+    ? ["Aparece uma mensagem falsa, como as que chegam por e-mail, SMS ou WhatsApp.", "Achem o detalhe que entrega o golpe e escolham com o mouse ou com as teclas 1 a 4.", "A primeira equipe que acertar leva 10 pontos. A outra ganha 5 se também acertar. Errou, 0 na rodada."]
     : m === "quiz"
     ? ["Aparece uma pergunta com 4 alternativas. Escolham com o mouse ou com as teclas 1 a 4.", "A primeira equipe que acertar leva 10 pontos. A outra ganha 5 se também acertar.", "Resposta errada vale 0 na rodada. Pensem antes de clicar!"]
     : ["Aparece uma missão e o comando para digitar.", "A primeira equipe a digitar o comando exato leva 10 pontos. A outra ganha 5 se terminar logo depois.", "Colar texto não vale. Errou? Apague e continue."];
@@ -701,8 +754,9 @@ const cfg = Object.assign({ na: "Equipe A", nb: "Equipe B", rounds: 12, time: 30
 if (!cfg.bankCustom) cfg.bank = DEFAULT_BANK;
 if (!cfg.quizCustom) cfg.quizBank = DEFAULT_QUIZ;
 if (!cfg.catsOff || typeof cfg.catsOff !== "object") cfg.catsOff = { cmd: [], quiz: [] };
-function activeKind() { return cfg.gameMode === "quiz" ? "quiz" : "cmd"; }
-function activeBank() { return activeKind() === "quiz" ? parseQuiz(cfg.quizBank) : parseBank(cfg.bank); }
+if (!Array.isArray(cfg.catsOff.phish)) cfg.catsOff.phish = [];
+function activeKind() { return cfg.gameMode === "quiz" ? "quiz" : cfg.gameMode === "phishing" ? "phish" : "cmd"; }
+function activeBank() { const k = activeKind(); return k === "quiz" ? parseQuiz(cfg.quizBank) : k === "phish" ? phishBank() : parseBank(cfg.bank); }
 function selectedPool() {
   const off = new Set(cfg.catsOff[activeKind()] || []);
   let pool = activeBank().filter(x => !off.has(x.cat));
@@ -729,7 +783,7 @@ const G = {
 
 function startGame() {
   if (cfg.gameMode === "corrida") { startRace(); return; }
-  G.kind = cfg.gameMode === "quiz" ? "quiz" : "duel";
+  G.kind = cfg.gameMode === "quiz" || cfg.gameMode === "phishing" ? "quiz" : "duel";
   if (!selectedPool().length) return;
   G.intro = null;
   G.list = drawList(cfg.rounds);
@@ -742,7 +796,7 @@ function nextRound() {
   const item = G.list[G.round - 1];
   if (G.kind === "quiz") {
     const options = shuffle([item.right].concat(item.wrongs));
-    G.ch = { cat: item.cat, q: item.q, mission: item.q, options, correct: options.indexOf(item.right), right: item.right, tip: item.tip };
+    G.ch = { cat: item.cat, q: item.q, mission: item.q, options, correct: options.indexOf(item.right), right: item.right, tip: item.tip, email: item.email || null };
   } else G.ch = item;
   G.answered = { A: null, B: null };
   G.subs = { A: null, B: null }; G.prog = { A: 0, B: 0 }; G.result = null; G.firstAt = 0;
@@ -900,6 +954,7 @@ function renderPanel() {
   $("p-lobby").hidden = !lobby || G.intro != null;
   $("p-intro").hidden = !(lobby && G.intro != null);
   $("p-arena").hidden = lobby || G.phase === "end";
+  $("p-tug").hidden = lobby || G.phase === "end";
   $("p-final").hidden = G.phase !== "end";
   $("p-next").hidden = G.phase !== "reveal";
   $("p-skip").hidden = !["countdown", "play", "ready"].includes(G.phase);
@@ -932,6 +987,7 @@ function renderPanel() {
       st.textContent = stationsText(t);
     } else st.textContent = G.localWho[t] ? "Digitando: " + G.localWho[t] : "";
   }
+  setFront(G.scores.A, G.scores.B);
   renderStage($("p-stage"), stageModel(), G.mode === "local" ? $("l-input").value : null);
   renderLocalTerm();
 }
@@ -1033,11 +1089,20 @@ function buildStage(box, m, me) {
 }
 
 
+function mailCard(e) {
+  const box = el("div", "mail"), hd = el("div", "mh"), bd = el("div", "mb");
+  hd.append(el("b", null, "De:"), el("span", null, String(e.de || "")), el("b", null, "Assunto:"), el("span", null, String(e.as || "")));
+  bd.append(el("p", null, String(e.tx || "")));
+  if (e.ln) bd.append(el("span", "ml", String(e.ln)));
+  box.append(hd, bd);
+  return box;
+}
 function buildQuizPlay(box, meta, m, me) {
   meta.append(el("span", "cat", m.ch.cat), el("span", "label tab tleft", ""));
   box.append(meta);
   if (m.lightning) box.append(el("div", "bolt", "RODADA RELÂMPAGO · VALE O DOBRO"));
   box.append(el("div", "mission", m.ch.q));
+  if (m.ch.email) box.append(mailCard(m.ch.email));
   const grid = el("div", "opts");
   m.ch.options.forEach((o, i) => {
     const b = el(m.pick ? "button" : "div", "opt" + (m.myAns === i ? " chosen" : ""));
@@ -1059,6 +1124,7 @@ function buildQuizReveal(box, meta, m) {
   const names = m.names, r = m.result;
   meta.append(el("span", "cat", m.ch.cat), el("span", "label", r.skipped ? "Pergunta pulada" : r.lightning ? "Resultado · rodada relâmpago" : "Resultado"));
   box.append(meta, el("div", "mission", m.ch.q));
+  if (m.ch.email) box.append(mailCard(m.ch.email));
   const grid = el("div", "opts");
   m.ch.options.forEach((o, i) => {
     const chosenBy = ["A", "B"].filter(t => r.ans && r.ans[t] === i);
@@ -1176,6 +1242,49 @@ function renderStations() {
   }
 }
 
+
+/* tela de vitória: chuva de código */
+let hackKey = "";
+function hackWin(key, title, color, sub) {
+  if (hackKey === key) return;
+  hackKey = key;
+  const old = document.querySelector(".hack"); if (old) old.remove();
+  const ov = el("div", "hack"), cv = el("canvas"), msg = el("div", "hack-msg"), t = el("div", "hack-t", title);
+  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", title);
+  t.style.color = color;
+  msg.append(el("div", "hack-k", "> ACESSO CONCEDIDO_"), t, el("div", "hack-s", sub || ""), el("div", "hack-x", "Clique ou aperte Esc para ver o placar"));
+  ov.append(cv, msg); document.body.append(ov);
+  const ctx = cv.getContext("2d"), fs = 20, chars = "01アイウエオカキクケコサシスセソ$#%&<>/{}[]ABCDEF";
+  let W = 0, H = 0, drops = [], raf = 0, closed = false;
+  const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; drops = Array.from({ length: Math.ceil(W / fs) }, () => Math.random() * -40); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); };
+  size();
+  const draw = () => {
+    ctx.fillStyle = "rgba(0,0,0,.09)"; ctx.fillRect(0, 0, W, H);
+    ctx.font = fs + "px 'JetBrains Mono', monospace";
+    for (let i = 0; i < drops.length; i++) {
+      const y = drops[i] * fs;
+      ctx.fillStyle = Math.random() < .05 ? "#eafff2" : i % 7 === 0 ? color : "#33ff88";
+      ctx.fillText(chars[(Math.random() * chars.length) | 0], i * fs, y);
+      if (y > H && Math.random() > .97) drops[i] = 0;
+      drops[i] += 1;
+    }
+    raf = requestAnimationFrame(draw);
+  };
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduce) draw();
+  const close = () => { if (closed) return; closed = true; cancelAnimationFrame(raf); removeEventListener("resize", size); removeEventListener("keydown", onKey); ov.remove(); };
+  const onKey = e => { if (e.key === "Escape" || e.key === "Enter") close(); };
+  addEventListener("resize", size); addEventListener("keydown", onKey);
+  ov.addEventListener("click", close);
+  setTimeout(() => ov.classList.add("fade"), 7000); setTimeout(close, 8000);
+  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .14, "square", .05), i * 140));
+}
+function hackTitle(w, names, mine) {
+  if (!w) return { t: "EMPATE", s: "O sistema resistiu às duas equipes.", c: "var(--g)" };
+  const c = w === "A" ? "#ff9f1c" : "#22d8ff";
+  if (mine) return w === mine ? { t: "VOCÊS INVADIRAM O SISTEMA", s: `Vitória da ${names[w]}!`, c } : { t: `SISTEMA INVADIDO POR ${String(names[w]).toUpperCase()}`, s: "Não foi desta vez. Bora para a revanche!", c };
+  return { t: `SISTEMA INVADIDO POR ${String(names[w]).toUpperCase()}`, s: "", c };
+}
 function renderFinal() {
   const box = $("p-final");
   if (box.dataset.done === G.gid + G.history.length) return;
@@ -1183,6 +1292,7 @@ function renderFinal() {
   box.replaceChildren();
   const { A, B } = G.scores;
   const w = A === B ? null : A > B ? "A" : "B";
+  if (G.history.length) { const h = hackTitle(w, { A: teamName("A"), B: teamName("B") }); hackWin("d" + G.gid + G.history.length, h.t, h.c, h.s || `Placar final: ${teamName("A")} ${A} × ${B} ${teamName("B")}`); }
   box.append(el("span", "label", "Fim da guerra"));
   const champ = el("div", "champ", w ? teamName(w) + " venceu!" : "Empate!");
   if (w) champ.style.color = w === "A" ? "var(--a)" : "var(--b)";
@@ -1238,13 +1348,16 @@ function fillCfg() {
   updateModeUI(); renderCats(); countBank();
 }
 function updateModeUI() {
-  const mode = $("c-mode").value, race = mode === "corrida", quiz = mode === "quiz";
+  const mode = $("c-mode").value, race = mode === "corrida", phish = mode === "phishing", quiz = mode === "quiz" || phish;
   $("f-time").hidden = race; $("f-auto").hidden = race; $("f-racemin").hidden = !race; $("f-light").hidden = race;
-  $("f-diff").hidden = quiz; $("f-show").hidden = quiz; $("f-bank").hidden = quiz; $("f-quiz").hidden = !quiz;
+  $("f-diff").hidden = quiz; $("f-show").hidden = quiz; $("f-bank").hidden = quiz; $("f-quiz").hidden = mode !== "quiz";
+  document.querySelector(".bank-box").hidden = phish;
   $("c-rounds-l").textContent = race ? "Missões na corrida (máx. 25)" : quiz ? "Perguntas" : "Rodadas";
   $("c-time-l").textContent = quiz ? "Tempo por pergunta (s)" : "Tempo por missão (s)";
   $("c-mode-desc").textContent = race
     ? "Corrida: as duas equipes recebem a mesma lista e cada uma vai no seu ritmo. Vence quem completar a lista inteira primeiro. Se o tempo acabar, vence quem completou mais."
+    : phish
+    ? "Caça ao phishing: aparece uma mensagem falsa (e-mail, SMS, WhatsApp). As equipes escolhem qual detalhe entrega o golpe. Acertou primeiro, 10 pontos; a outra ganha 5 se também acertar."
     : quiz
     ? "Quiz: aparece uma pergunta com 4 alternativas. A primeira equipe que acertar leva 10 pontos e a outra ganha 5 se também acertar. Errou, fica com 0 na rodada."
     : "Duelo: uma missão por vez, igual para as duas equipes. Quem digitar primeiro leva 10 pontos e a outra ganha 5 se completar logo depois.";
@@ -1252,12 +1365,12 @@ function updateModeUI() {
 function countBank() {
   readBanksFromUI();
   const total = activeBank().length, n = selectedPool().length;
-  const what = activeKind() === "quiz" ? "perguntas" : "missões";
+  const what = activeKind() === "quiz" ? "perguntas" : activeKind() === "phish" ? "mensagens" : "missões";
   $("c-count").textContent = n === total ? `${n} ${what} no sorteio.` : `${n} de ${total} ${what} no sorteio.`;
   if (!n) $("c-count").textContent += " Escolha pelo menos um tema" + (activeKind() === "cmd" && cfg.diff !== "todas" && cfg.diff !== "crescente" ? " ou mude a dificuldade." : ".");
   $("c-start").disabled = n === 0;
 }
-function readBanksFromUI() { cfg.bank = $("c-bank").value; cfg.quizBank = $("c-quiz").value; cfg.gameMode = ["duelo", "corrida", "quiz"].includes($("c-mode").value) ? $("c-mode").value : "duelo"; cfg.diff = $("c-diff").value; }
+function readBanksFromUI() { cfg.bank = $("c-bank").value; cfg.quizBank = $("c-quiz").value; cfg.gameMode = ["duelo", "corrida", "quiz", "phishing"].includes($("c-mode").value) ? $("c-mode").value : "duelo"; cfg.diff = $("c-diff").value; }
 function renderCats() {
   readBanksFromUI();
   const box = $("c-cats"), kind = activeKind(), off = new Set(cfg.catsOff[kind] || []), counts = {};
@@ -1496,6 +1609,7 @@ function renderTeam() {
   if (s.phase === "end") {
     box.dataset.key = "end";
     const { A, B } = s.scores; const w = A === B ? null : A > B ? "A" : "B";
+    if (s.total && (A || B || s.round > 1)) { const h = hackTitle(w, names, t); hackWin("te" + s.gid + A + "-" + B, h.t, h.c, h.s); }
     box.replaceChildren(el("span", "label", "Fim da guerra"), el("div", "mission", w ? (w === t ? "Vitória da sua equipe!" : `${names[w]} venceu.`) : "Empate!"), el("p", "notice", `Placar final: ${names.A} ${A} × ${B} ${names.B}`));
     return;
   }
@@ -1677,8 +1791,15 @@ function renderRunner(box, o) {
 }
 
 /* painel na corrida */
+function setFront(a, b, scale) {
+  const diff = a - b, base = Math.max(a + b, scale || 30);
+  const pct = 50 + 44 * Math.max(-1, Math.min(1, diff / base));
+  $("p-tug").style.setProperty("--pa", pct.toFixed(1) + "%");
+}
 function renderRacePanel() {
   $("p-lobby").hidden = true; $("p-intro").hidden = true;
+  $("p-tug").hidden = G.phase === "end";
+  if (R.teams && R.teams.A) setFront(R.teams.A.done + (R.teams.A.prog || 0), R.teams.B.done + (R.teams.B.prog || 0), R.list.length);
   $("p-arena").hidden = G.phase === "end";
   $("p-final").hidden = G.phase !== "end";
   $("p-next").hidden = true; $("p-skip").hidden = true; $("p-stop").hidden = G.phase === "end";
@@ -1765,6 +1886,7 @@ function renderRaceFinal() {
   if (box.dataset.done === key) return;
   box.dataset.done = key; box.replaceChildren();
   const N = R.list.length, w = R.winner;
+  { const h = hackTitle(w, { A: teamName("A"), B: teamName("B") }); hackWin(key, h.t, h.c, h.s || `${teamName(w)} completou ${R.teams[w].done} de ${N} missões.`); }
   box.append(el("span", "label", R.endReason === "tempo" ? "Fim da corrida · tempo esgotado" : "Fim da corrida"));
   const champ = el("div", "champ", w ? `${teamName(w)} venceu a corrida!` : "Empate!");
   if (w) champ.style.color = w === "A" ? "var(--a)" : "var(--b)";
@@ -1868,6 +1990,7 @@ function renderTeamRace() {
     box.dataset.key = key;
     const w = s.winner;
     const msg = w ? (w === t ? "Vocês venceram a corrida!" : `${names[w]} venceu a corrida.`) : "Empate!";
+    { const h = hackTitle(w, names, t); hackWin(key, h.t, h.c, h.s); }
     const tt = s.teams[t];
     box.replaceChildren(el("span", "label", "Fim da corrida"), el("div", "mission", msg),
       el("p", "notice", tt.finMs != null ? `Vocês completaram as ${N} missões em ${fmtLong(tt.finMs)}.` : `Vocês completaram ${cnt(t)} de ${N} missões.`));
